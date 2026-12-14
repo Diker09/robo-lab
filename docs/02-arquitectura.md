@@ -1,8 +1,8 @@
 # ROBO LAB — Arquitectura de software
 
 ## Pila
-React 18 + TypeScript + Vite 5 · Vitest · KaTeX. Planificado: Three.js + React Three Fiber (3D), Math.js (álgebra
-lineal donde haga falta), IndexedDB, PWA (vite-plugin-pwa).
+React 18 + TypeScript + Vite 5 · Vitest · KaTeX · IndexedDB · PWA (service worker propio, generado al construir).
+Planificado: Three.js + React Three Fiber (3D), Math.js (álgebra lineal donde haga falta).
 
 ## Capas
 ```
@@ -40,8 +40,20 @@ Hash con nombres simples (`#laboratorio`), no `#/ruta`, para que funcione dentro
 claude.ai y en GitHub Pages sin configuración de servidor.
 
 ## Persistencia
-v0.1: `localStorage` envuelto en try/catch (`app/storage.ts`). v0.2: IndexedDB detrás de la misma interfaz, más
-exportar/importar JSON para no depender de un solo navegador.
+v0.2: IndexedDB, base `robolab`, almacén clave-valor `kv` (`app/storage.ts`, asíncrono). Las pantallas usan
+`usePersistentState`, que arranca con el valor por defecto y aplica lo guardado al leerlo. Lo que la v0.1 dejó en
+`localStorage` (prefijo `robolab:`) se migra la primera vez que se lee. Si IndexedDB no está disponible, cae a
+`localStorage` y luego a memoria. Al arrancar se pide almacenamiento persistente para que el navegador no lo borre.
+Pendiente: exportar/importar JSON para no depender de un solo navegador.
+
+## PWA y publicación
+- `public/manifest.webmanifest` e íconos en `public/icons/` (generados, brazo 2R).
+- `src/pwa/serviceWorker.ts` genera `dist/sw.js` al construir (plugin en `vite.config.ts`): precaché de todo el
+  build salvo las fuentes KaTeX .woff/.ttf, navegación con respaldo al `index.html` guardado, caché de las fuentes
+  de Google (subconjuntos latinos). Cada build tiene su versión y borra las cachés anteriores.
+- El service worker se registra solo en producción (`main.tsx`) con ruta relativa, así funciona en `/robo-lab/`.
+- `.github/workflows/deploy.yml`: pruebas y build en cada PR; en `main`, además, publica `dist/` en GitHub Pages
+  (requiere Pages activado con origen "GitHub Actions").
 
 ## Pedagogía
 Ciclo por tema: **lección** (concepto + ecuación) → **laboratorio** (manipular y ver la ecuación en acción) →

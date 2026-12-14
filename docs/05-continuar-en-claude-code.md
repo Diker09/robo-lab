@@ -10,7 +10,8 @@
 2. Subir este proyecto como primer commit.
 3. A partir de ahí, cada fase se trabaja en una rama y se integra con un pull request que tú apruebas desde el celular
    (app de GitHub o navegador).
-4. (0.2) Activar GitHub Pages para tener una URL propia, instalable como PWA en Android.
+4. (0.2) Hacer público el repositorio y activar GitHub Pages (origen: GitHub Actions) para tener una URL propia,
+   instalable como PWA en Android. El workflow `.github/workflows/deploy.yml` publica cada cambio en `main`.
 
 ## Continuar desde Claude Code
 - **Desde el celular**: en Claude Duet basta pedir la siguiente fase; se trabaja en una sesión en la nube sobre el

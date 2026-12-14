@@ -28,7 +28,7 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="nav-foot">v0.1 · prototipo</p>
+        <p className="nav-foot">v0.2 · prototipo</p>
       </nav>
       <main className="main">
         {route === 'inicio' && <Dashboard go={go} />}

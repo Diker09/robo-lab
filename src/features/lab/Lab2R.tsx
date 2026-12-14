@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { usePersistentState } from '../../app/usePersistentState';
 import { deg2rad, rad2deg } from '../../core/math/angles';
 import type { Vec2 } from '../../core/math/vec2';
 import {
@@ -6,15 +7,16 @@ import {
   type IKBranch, type Serial2RParams,
 } from '../../core/kinematics/serial2r';
 import { ArmView } from '../../ui/ArmView';
-import { loadLabParams, saveLabParams } from './labState';
+import { DEFAULT_PARAMS, LAB_PARAMS_KEY, sanitizeLabParams } from './labState';
 
 type Mode = 'fk' | 'ik';
 const f3 = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 const f1 = (v: number) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
 
 export function Lab2R() {
-  const [params, setParams] = useState<Serial2RParams>(loadLabParams);
+  const [params, setParams] = usePersistentState<Serial2RParams>(LAB_PARAMS_KEY, DEFAULT_PARAMS, sanitizeLabParams);
   const [draft, setDraft] = useState({ l1: String(params.l1), l2: String(params.l2) });
+  useEffect(() => setDraft({ l1: String(params.l1), l2: String(params.l2) }), [params]);
   const [mode, setMode] = useState<Mode>('fk');
   const [q1, setQ1] = useState(35);
   const [q2, setQ2] = useState(55);
@@ -42,7 +44,6 @@ export function Lab2R() {
     const p = { l1: Number(draft.l1.replace(',', '.')), l2: Number(draft.l2.replace(',', '.')) };
     if (!validateParams(p)) return;
     setParams(p);
-    saveLabParams(p);
     setTarget(null);
   };
 

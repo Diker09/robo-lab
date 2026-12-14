@@ -1,19 +1,27 @@
 import { useState } from 'react';
 import type { RouteId } from '../../app/routes';
-import { load, save } from '../../app/storage';
+import { usePersistentState } from '../../app/usePersistentState';
 import { validateParams, workspaceRadii } from '../../core/kinematics/serial2r';
 import { BRAD4, pendingCount } from '../../core/robots/brad4';
 import { saveLabParams } from '../lab/labState';
 
-interface Saved2R { id: string; name: string; l1: number; l2: number }
+export interface Saved2R { id: string; name: string; l1: number; l2: number }
+
+/** Conserva solo los diseños guardados que siguen siendo válidos. */
+export function sanitizeRobots(raw: unknown): Saved2R[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((r): r is Saved2R =>
+    !!r && typeof r === 'object' && typeof r.id === 'string' && typeof r.name === 'string'
+    && validateParams({ l1: r.l1, l2: r.l2 }));
+}
 
 export function MyRobots({ go }: { go: (r: RouteId) => void }) {
-  const [list, setList] = useState<Saved2R[]>(() => load<Saved2R[]>('robots.2r', []));
+  const [list, setList] = usePersistentState<Saved2R[]>('robots.2r', [], sanitizeRobots);
   const [form, setForm] = useState({ name: '', l1: '0.4', l2: '0.3' });
   const num = (s: string) => Number(s.replace(',', '.'));
   const valid = form.name.trim() !== '' && validateParams({ l1: num(form.l1), l2: num(form.l2) });
 
-  const persist = (next: Saved2R[]) => { setList(next); save('robots.2r', next); };
+  const persist = (next: Saved2R[]) => setList(next);
   const add = () => {
     if (!valid) return;
     persist([...list, { id: `${Date.now()}`, name: form.name.trim(), l1: num(form.l1), l2: num(form.l2) }]);
@@ -67,7 +75,7 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
               <li key={r.id}>
                 <div><b>{r.name}</b><span className="small num"> l₁ {r.l1} m · l₂ {r.l2} m · alcance {ws.rMin.toFixed(3)}–{ws.rMax.toFixed(3)} m</span></div>
                 <div className="row-actions">
-                  <button className="btn small-btn" onClick={() => { saveLabParams({ l1: r.l1, l2: r.l2 }); go('laboratorio'); }}>Abrir</button>
+                  <button className="btn small-btn" onClick={() => { void saveLabParams({ l1: r.l1, l2: r.l2 }).then(() => go('laboratorio')); }}>Abrir</button>
                   <button className="btn ghost small-btn" onClick={() => persist(list.filter((x) => x.id !== r.id))}>Borrar</button>
                 </div>
               </li>
