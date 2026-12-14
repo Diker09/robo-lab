@@ -19,7 +19,7 @@ describe('pantallas', () => {
     ['Academia', () => <Academy go={go} />, 'Cinemática directa del brazo 2R'],
     ['Laboratorio', () => <Lab2R />, 'No es una simulación física'],
     ['Arquitecturas', () => <Explorer go={go} />, 'Delta invertido (BRAD-4)'],
-    ['Mis robots', () => <MyRobots go={go} />, 'Pendiente'],
+    ['Mis robots', () => <MyRobots go={go} />, 'Exportar'],
     ['Evaluación', () => <Evaluation />, 'Comprobar'],
   ])('%s se renderiza', (_n, el, text) => {
     const html = renderToString(el());

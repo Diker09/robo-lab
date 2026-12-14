@@ -5,7 +5,7 @@ Cada fase es pequeña y verificable: termina con pruebas en verde y una versión
 | Versión | Contenido | Cómo se verifica |
 |---|---|---|
 | **0.1 (hecha)** | Shell y navegación de 5 módulos; motor 2R (FK, IK dos ramas, espacio de trabajo, jacobiano); laboratorio 2R; 3 lecciones; 3 retos; catálogo de 10 arquitecturas; ficha BRAD-4 con datos pendientes | 25 pruebas Vitest; build de producción |
-| **0.2 (en curso)** | Repositorio en GitHub + despliegue en GitHub Pages; PWA offline; IndexedDB (hecho, falta publicar); exportar/importar diseños (pendiente) | Instalar en Android y abrir sin conexión |
+| **0.2 (hecha)** | Repositorio en GitHub + despliegue en GitHub Pages; PWA offline; IndexedDB; exportar/importar diseños a un archivo JSON versionado (0.2.1) | Instalar en Android y abrir sin conexión |
 | 0.3 | Vista 3D (React Three Fiber); motores 3R planar, SCARA y cartesiano | Pruebas de cada motor; mismo resultado en 2D y 3D |
 | 0.4 | **Delta invertido BRAD-4**: modelo propio a partir del esquema mecánico real; IK, FK, espacio de trabajo | Pruebas con casos medidos en el prototipo físico |
 | 0.5 | Delta convencional, comparativo con el invertido | Pruebas; comparación de espacios de trabajo |

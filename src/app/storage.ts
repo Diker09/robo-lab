@@ -26,6 +26,11 @@ export interface KeyValueStore {
   load<T>(key: string, fallback: T): Promise<T>;
   save<T>(key: string, value: T): Promise<void>;
   remove(key: string): Promise<void>;
+  /**
+   * Guarda varias claves de una vez: o se escriben todas o ninguna.
+   * En IndexedDB es una sola transacción; en los respaldos se deshace lo escrito si algo falla.
+   */
+  saveMany(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void>;
   /** Todas las claves guardadas, ordenadas. */
   keys(): Promise<string[]>;
   /** Qué respaldo quedó activo. */
@@ -135,6 +140,61 @@ export function createStorage(opts: StorageOptions = {}): KeyValueStore {
       } catch {
         /* sin almacenamiento: queda en memoria mientras la pestaña siga abierta */
       }
+    },
+
+    async saveMany(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void> {
+      if (entries.length === 0) return;
+      const d = await db();
+      if (d) {
+        // Una sola transacción: si cualquier escritura falla, IndexedDB la aborta entera.
+        await new Promise<void>((resolve, reject) => {
+          let tx: IDBTransaction | null = null;
+          try {
+            tx = d.transaction(STORE, 'readwrite');
+            const st = tx.objectStore(STORE);
+            for (const [k, v] of entries) st.put(v, k);
+          } catch (e) {
+            // Un `put` que lanza (valor no clonable) no aborta solo: hay que abortar lo ya encolado.
+            try {
+              tx?.abort();
+            } catch {
+              /* ya estaba terminada */
+            }
+            reject(e);
+            return;
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error ?? new Error('No se pudo guardar'));
+          tx.onabort = () => reject(tx.error ?? new Error('Escritura cancelada'));
+        });
+        return;
+      }
+      // Respaldo: se serializa todo antes de tocar nada y se restaura si falla a mitad.
+      const raws = entries.map(([k, v]) => [k, JSON.stringify(v)] as const);
+      const before = entries.map(([k]) => {
+        let raw: string | null = null;
+        try {
+          raw = legacy?.getItem(LEGACY_PREFIX + k) ?? null;
+        } catch {
+          raw = null;
+        }
+        return { k, had: memory.has(k), mem: memory.get(k), raw };
+      });
+      try {
+        for (const [k, raw] of raws) legacy?.setItem(LEGACY_PREFIX + k, raw);
+      } catch (e) {
+        for (const b of before) {
+          try {
+            if (b.raw === null) legacy?.removeItem(LEGACY_PREFIX + b.k);
+            else legacy?.setItem(LEGACY_PREFIX + b.k, b.raw);
+          } catch {
+            /* sin más que hacer */
+          }
+        }
+        // Sin localStorage útil solo queda la memoria, que no falla.
+        if (legacy) throw e;
+      }
+      for (const [k, v] of entries) memory.set(k, v);
     },
 
     async remove(key: string): Promise<void> {

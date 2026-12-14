@@ -97,3 +97,37 @@ describe('respaldo sin IndexedDB', () => {
     expect(await s.load('k', '')).toBe('v');
   });
 });
+
+describe('guardar varias claves de una vez', () => {
+  it('IndexedDB: escribe todas en una transacción', async () => {
+    const s = createStorage({ idb: new IDBFactory(), legacy: null });
+    await s.saveMany([['a', 1], ['b', { x: 2 }]]);
+    expect(await s.load('a', 0)).toBe(1);
+    expect(await s.load('b', null)).toEqual({ x: 2 });
+  });
+
+  it('IndexedDB: si una falla, no se escribe ninguna', async () => {
+    const s = createStorage({ idb: new IDBFactory(), legacy: null });
+    await s.save('a', 'viejo');
+    await expect(s.saveMany([['a', 'nuevo'], ['b', () => 0]])).rejects.toBeTruthy();
+    expect(await s.load('a', '')).toBe('viejo');
+    expect(await s.keys()).toEqual(['a']);
+  });
+
+  it('localStorage: si se llena a mitad, restaura lo anterior', async () => {
+    const legacy = memoryLegacy({ [LEGACY_PREFIX + 'a']: '"viejo"' });
+    let writes = 0;
+    const full: LegacyStorage = {
+      ...legacy,
+      setItem: (k, v) => {
+        if (++writes === 2) throw new Error('QuotaExceededError');
+        legacy.setItem(k, v);
+      },
+    };
+    const s = createStorage({ idb: null, legacy: full });
+    await expect(s.saveMany([['a', 'nuevo'], ['b', 1]])).rejects.toThrow('Quota');
+    expect(legacy.data.get(LEGACY_PREFIX + 'a')).toBe('"viejo"');
+    expect(legacy.data.has(LEGACY_PREFIX + 'b')).toBe(false);
+    expect(await s.load('a', '')).toBe('viejo');
+  });
+});

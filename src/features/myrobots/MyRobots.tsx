@@ -1,22 +1,17 @@
 import { useState } from 'react';
+import { storage } from '../../app/storage';
 import type { RouteId } from '../../app/routes';
 import { usePersistentState } from '../../app/usePersistentState';
 import { validateParams, workspaceRadii } from '../../core/kinematics/serial2r';
 import { BRAD4, pendingCount } from '../../core/robots/brad4';
+import { BackupPanel } from '../backup/BackupPanel';
 import { saveLabParams } from '../lab/labState';
+import { ROBOTS_KEY, sanitizeRobots, type Saved2R } from './robots';
 
-export interface Saved2R { id: string; name: string; l1: number; l2: number }
-
-/** Conserva solo los diseños guardados que siguen siendo válidos. */
-export function sanitizeRobots(raw: unknown): Saved2R[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((r): r is Saved2R =>
-    !!r && typeof r === 'object' && typeof r.id === 'string' && typeof r.name === 'string'
-    && validateParams({ l1: r.l1, l2: r.l2 }));
-}
+export { sanitizeRobots, type Saved2R } from './robots';
 
 export function MyRobots({ go }: { go: (r: RouteId) => void }) {
-  const [list, setList] = usePersistentState<Saved2R[]>('robots.2r', [], sanitizeRobots);
+  const [list, setList] = usePersistentState<Saved2R[]>(ROBOTS_KEY, [], sanitizeRobots);
   const [form, setForm] = useState({ name: '', l1: '0.4', l2: '0.3' });
   const num = (s: string) => Number(s.replace(',', '.'));
   const valid = form.name.trim() !== '' && validateParams({ l1: num(form.l1), l2: num(form.l2) });
@@ -92,6 +87,8 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
           <button className="btn" type="submit" disabled={!valid}>Guardar</button>
         </form>
       </section>
+
+      <BackupPanel onImported={() => { void storage.load<unknown>(ROBOTS_KEY, []).then((v) => setList(sanitizeRobots(v))); }} />
     </div>
   );
 }

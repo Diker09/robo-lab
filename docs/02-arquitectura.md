@@ -44,7 +44,19 @@ v0.2: IndexedDB, base `robolab`, almacén clave-valor `kv` (`app/storage.ts`, as
 `usePersistentState`, que arranca con el valor por defecto y aplica lo guardado al leerlo. Lo que la v0.1 dejó en
 `localStorage` (prefijo `robolab:`) se migra la primera vez que se lee. Si IndexedDB no está disponible, cae a
 `localStorage` y luego a memoria. Al arrancar se pide almacenamiento persistente para que el navegador no lo borre.
-Pendiente: exportar/importar JSON para no depender de un solo navegador.
+
+### Respaldo (exportar / importar)
+`features/backup/backup.ts` (sin React ni DOM) y `BackupPanel.tsx` en *Mis robots*. Archivo JSON versionado:
+`{ "format": "robolab-backup", "version": 1, "exportedAt", "app", "data": { "robots.2r", "lab.params", "progress" } }`.
+- Exportar descarga `robolab-respaldo-AAAA-MM-DD.json` (en Chrome de Android va a Descargas).
+- Importar valida todo el archivo antes de escribir: JSON, `format`, versión (una más nueva se rechaza; las
+  anteriores pasan por `MIGRATIONS`), tamaño ≤ 2 MB, y cada dato con los mismos criterios que la app.
+  Lo inválido se descarta con aviso; si no queda nada útil, se rechaza y no se toca nada.
+- Modos: *combinar* (agrega robots nuevos, une el progreso, conserva las longitudes actuales) o *reemplazar*
+  (sustituye solo las claves que trae el archivo).
+- La escritura usa `storage.saveMany`: una sola transacción de IndexedDB; en `localStorage` se restaura lo
+  anterior si falla a mitad. Un fallo deja los datos como estaban.
+- El selector de archivo no usa `accept`: en Android un `.json` descargado puede llegar como `application/octet-stream`.
 
 ## PWA y publicación
 - `public/manifest.webmanifest` e íconos en `public/icons/` (generados, brazo 2R).
