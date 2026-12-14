@@ -1,7 +1,7 @@
 {
   "name": "robo-lab",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "ROBO LAB — Interactive Robotics Learning Environment",
   "scripts": {
@@ -12,15 +12,18 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@react-three/fiber": "^8.18.0",
     "katex": "^0.19.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.12",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^5.9.3",

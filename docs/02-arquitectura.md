@@ -2,14 +2,14 @@
 
 ## Pila
 React 18 + TypeScript + Vite 5 · Vitest · KaTeX · IndexedDB · PWA (service worker propio, generado al construir).
-Planificado: Three.js + React Three Fiber (3D), Math.js (álgebra lineal donde haga falta).
+Three.js + React Three Fiber v8 (3D, desde 0.3; v8 es la rama compatible con React 18). Planificado: Math.js (álgebra lineal donde haga falta).
 
 ## Capas
 ```
 src/
   core/            Matemática pura. Sin React, sin DOM. 100 % probada.
     math/          Ángulos, vectores (luego: matrices, transformaciones homogéneas)
-    kinematics/    Un archivo por arquitectura: serial2r.ts, (luego) serial3r.ts, delta-inverted.ts…
+    kinematics/    Un archivo por arquitectura: serial2r.ts, serial3r.ts, scara.ts, cartesian.ts, (luego) delta-inverted.ts…
     architectures/ Catálogo: qué arquitecturas existen, su modelo y su estado
     robots/        Especificaciones de robots concretos (BRAD-4) con parámetros pendiente/medido
     assessment/    Ejercicios cuyas respuestas calcula el motor
@@ -34,6 +34,28 @@ soluciones). Lo común es el estilo: funciones puras, resultados con `ok`/`reaso
 
 Cada motor viene con pruebas que incluyen: valores calculados a mano, ida y vuelta FK∘IK, comparación del jacobiano
 con diferencias finitas y casos fuera de alcance.
+
+## Vista 3D (0.3)
+- `features/lab/sceneModel.ts` (sin React ni Three.js) traduce la salida de `forwardKinematics` de cada motor a
+  segmentos, articulaciones y el volumen de trabajo. No calcula cinemática propia. `sceneModel.test.ts` comprueba que
+  los puntos coinciden con la FK y, para el 2R, con los de la vista 2D.
+- Coordenadas del motor: Z hacia arriba, metros. `toThree()` las pasa al sistema de Three.js (Y hacia arriba) con una
+  rotación propia (x, y, z) ↦ (x, z, −y).
+- `features/lab/Viewer3D.tsx` dibuja el modelo (cámara orbital, `frameloop="demand"`: solo redibuja al cambiar algo).
+  Se carga con `React.lazy` desde `View3D.tsx`, así la primera carga no trae Three.js. Sin WebGL muestra un aviso.
+- El pórtico del cartesiano y la columna del SCARA son solo dibujo de referencia; las dimensiones de los tres robots
+  nuevos son de ejemplo y lo dicen en pantalla.
+- Laboratorio: selector 2R · 3R · SCARA · Cartesiano (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
+  mismos datos. Cada vista lleva su nota de qué modela y que no es una simulación física.
+
+### Convenciones de los motores 0.3
+- **3R planar** (`serial3r.ts`): φ = q1 + q2 + q3. IK de la pose (x, y, φ) por punto de muñeca y ley de cosenos;
+  ramas por el signo de sin q2. det J = l1 l2 sin q2.
+- **SCARA** (`scara.ts`, RRPR): brazos a la altura h, d3 baja desde h (z = h − d3, con dMin ≤ d3 ≤ dMax),
+  ψ = q1 + q2 + q4 (Spong usa q1 + q2 − q4 por orientar Z hacia abajo). Ramas: codo a la derecha / izquierda vista
+  desde arriba. Fallos distintos: fuera del anillo (`out-of-reach`) o de la carrera (`out-of-stroke`).
+  det J = −l1 l2 sin q2.
+- **Cartesiano** (`cartesian.ts`, PPP): p = origen + d, 0 ≤ d_i ≤ carrera_i. IK única; si falla dice qué ejes. J = I.
 
 ## Rutas
 Hash con nombres simples (`#laboratorio`), no `#/ruta`, para que funcione dentro del visor de artifacts de

@@ -37,7 +37,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), serviceWorker()],
-  build: { outDir: 'dist', sourcemap: false },
+  // El chunk de la vista 3D (Three.js) ronda 0.9 MB, pero se carga bajo demanda solo al abrirla.
+  build: { outDir: 'dist', sourcemap: false, chunkSizeWarningLimit: 1000 },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

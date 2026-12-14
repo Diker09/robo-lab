@@ -8,7 +8,11 @@ import { Academy } from '../features/academy/Academy';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { Evaluation } from '../features/evaluation/Evaluation';
 import { Explorer } from '../features/explorer/Explorer';
+import { Lab } from '../features/lab/Lab';
 import { Lab2R } from '../features/lab/Lab2R';
+import { Lab3R } from '../features/lab/Lab3R';
+import { LabCartesian } from '../features/lab/LabCartesian';
+import { LabScara } from '../features/lab/LabScara';
 import { MyRobots } from '../features/myrobots/MyRobots';
 
 const go = () => {};
@@ -17,7 +21,11 @@ describe('pantallas', () => {
   it.each([
     ['Inicio', () => <Dashboard go={go} />, 'Abrir el laboratorio'],
     ['Academia', () => <Academy go={go} />, 'Cinemática directa del brazo 2R'],
-    ['Laboratorio', () => <Lab2R />, 'No es una simulación física'],
+    ['Laboratorio', () => <Lab />, 'No es una simulación física'],
+    ['Laboratorio 2R', () => <Lab2R />, 'Vista 3D'],
+    ['Laboratorio 3R', () => <Lab3R />, 'No es una simulación física'],
+    ['Laboratorio SCARA', () => <LabScara />, 'No es una simulación física'],
+    ['Laboratorio cartesiano', () => <LabCartesian />, 'No es una simulación física'],
     ['Arquitecturas', () => <Explorer go={go} />, 'Delta invertido (BRAD-4)'],
     ['Mis robots', () => <MyRobots go={go} />, 'Exportar'],
     ['Evaluación', () => <Evaluation />, 'Comprobar'],

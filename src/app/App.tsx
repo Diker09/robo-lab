@@ -2,7 +2,7 @@ import { Academy } from '../features/academy/Academy';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { Evaluation } from '../features/evaluation/Evaluation';
 import { Explorer } from '../features/explorer/Explorer';
-import { Lab2R } from '../features/lab/Lab2R';
+import { Lab } from '../features/lab/Lab';
 import { MyRobots } from '../features/myrobots/MyRobots';
 import { Icon } from '../ui/Icon';
 import { ROUTES } from './routes';
@@ -28,12 +28,12 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="nav-foot">v0.2.1 · prototipo</p>
+        <p className="nav-foot">v0.3.0 · prototipo</p>
       </nav>
       <main className="main">
         {route === 'inicio' && <Dashboard go={go} />}
         {route === 'academia' && <Academy go={go} />}
-        {route === 'laboratorio' && <Lab2R />}
+        {route === 'laboratorio' && <Lab />}
         {route === 'explorador' && <Explorer go={go} />}
         {route === 'mis-robots' && <MyRobots go={go} />}
         {route === 'evaluacion' && <Evaluation />}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { RouteId } from '../../app/routes';
+import { storage } from '../../app/storage';
 import { ARCHITECTURES, type ArchitectureFamily } from '../../core/architectures/registry';
+import { LAB_ARCH_KEY, sanitizeLabArch } from '../lab/Lab';
 import { StatusBadge } from '../../ui/Badge';
 
 const FAMILIES: { id: ArchitectureFamily | 'all'; label: string }[] = [
@@ -39,7 +41,11 @@ export function Explorer({ go }: { go: (r: RouteId) => void }) {
               <dt>Modelo</dt><dd>{a.model}</dd>
               <dt>Versión</dt><dd>{a.status === 'available' ? `Desde ${a.plannedVersion}` : `Prevista ${a.plannedVersion}`}</dd>
             </dl>
-            {a.status === 'available' && <button className="btn" onClick={() => go('laboratorio')}>Abrir en el laboratorio</button>}
+            {a.status === 'available' && (
+              <button className="btn" onClick={() => { void storage.save(LAB_ARCH_KEY, sanitizeLabArch(a.id)).finally(() => go('laboratorio')); }}>
+                Abrir en el laboratorio
+              </button>
+            )}
             {a.id === 'delta-inverted' && <button className="btn ghost" onClick={() => go('mis-robots')}>Ver datos pendientes</button>}
           </article>
         ))}

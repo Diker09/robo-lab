@@ -24,7 +24,7 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
     <div className="page">
       <section className="hero">
         <div className="hero-text">
-          <p className="kicker">ROBO LAB · versión 0.1</p>
+          <p className="kicker">ROBO LAB · versión 0.3</p>
           <h1>Aprende robótica moviendo robots, no leyendo PDFs</h1>
           <p className="lede">
             Empieza por el brazo de dos eslabones: la base de la cinemática que luego usarás en tu Delta invertido.
