@@ -1,0 +1,18 @@
+# ROBO LAB — Roadmap
+
+Cada fase es pequeña y verificable: termina con pruebas en verde y una versión publicada.
+
+| Versión | Contenido | Cómo se verifica |
+|---|---|---|
+| **0.1 (hecha)** | Shell y navegación de 5 módulos; motor 2R (FK, IK dos ramas, espacio de trabajo, jacobiano); laboratorio 2R; 3 lecciones; 3 retos; catálogo de 10 arquitecturas; ficha BRAD-4 con datos pendientes | 25 pruebas Vitest; build de producción |
+| 0.2 | Repositorio en GitHub + despliegue en GitHub Pages; PWA offline; IndexedDB; exportar/importar diseños | Instalar en Android y abrir sin conexión |
+| 0.3 | Vista 3D (React Three Fiber); motores 3R planar, SCARA y cartesiano | Pruebas de cada motor; mismo resultado en 2D y 3D |
+| 0.4 | **Delta invertido BRAD-4**: modelo propio a partir del esquema mecánico real; IK, FK, espacio de trabajo | Pruebas con casos medidos en el prototipo físico |
+| 0.5 | Delta convencional, comparativo con el invertido | Pruebas; comparación de espacios de trabajo |
+| 0.6 | Serial 6R con DH; robot móvil diferencial | Pruebas con robots de referencia publicados |
+| 0.7 | Stewart-Gough (IK cerrada, FK numérica) | Pruebas de convergencia y múltiples soluciones |
+| 0.8 | Arquitecturas personalizadas (cadenas seriales por DH) | Pruebas con cadenas conocidas |
+| 0.9 | Dinámica básica (solo donde haya modelo probado), trayectorias | Conservación de energía y casos analíticos |
+| 1.x | Electrónica de Potencia | — |
+
+Prioridad: la 0.4 (BRAD-4) se adelanta en cuanto lleguen las medidas reales.

@@ -1,0 +1,132 @@
+/**
+ * Catálogo de arquitecturas robóticas.
+ * Cada arquitectura tendrá su PROPIO motor matemático en src/core/kinematics/<id>.ts.
+ * Nunca se reutiliza un algoritmo de otra arquitectura por comodidad.
+ */
+
+export type ArchitectureFamily = 'serial' | 'parallel' | 'cartesian' | 'mobile' | 'custom';
+export type ArchitectureStatus = 'available' | 'planned' | 'waiting-data';
+
+export interface ArchitectureInfo {
+  id: string;
+  name: string;
+  family: ArchitectureFamily;
+  /** Grados de libertad típicos de la configuración de referencia (null si depende del diseño). */
+  dof: number | null;
+  status: ArchitectureStatus;
+  /** Versión del roadmap en la que se planea su primer motor cinemático. */
+  plannedVersion: string;
+  /** Qué modelo matemático le corresponde (no se comparte entre familias). */
+  model: string;
+  summary: string;
+  /** Módulo del motor, si existe. */
+  engine?: string;
+}
+
+export const ARCHITECTURES: readonly ArchitectureInfo[] = [
+  {
+    id: 'serial-2r',
+    name: 'Serial planar 2R',
+    family: 'serial',
+    dof: 2,
+    status: 'available',
+    plannedVersion: '0.1',
+    model: 'FK trigonométrica, IK analítica de dos ramas, jacobiano 2×2',
+    summary: 'Dos eslabones en un plano. Es la base para entender cinemática directa, inversa y singularidades.',
+    engine: 'src/core/kinematics/serial2r.ts',
+  },
+  {
+    id: 'serial-3r',
+    name: 'Serial planar 3R',
+    family: 'serial',
+    dof: 3,
+    status: 'planned',
+    plannedVersion: '0.3',
+    model: 'FK por composición de transformaciones; IK con orientación del efector (redundancia en posición)',
+    summary: 'Agrega orientación del efector en el plano y el primer caso de redundancia.',
+  },
+  {
+    id: 'serial-6r',
+    name: 'Serial espacial 6R',
+    family: 'serial',
+    dof: 6,
+    status: 'planned',
+    plannedVersion: '0.6',
+    model: 'Denavit-Hartenberg, matrices homogéneas 4×4, IK numérica o con muñeca esférica según el robot',
+    summary: 'Brazo industrial de seis ejes. Requiere parámetros DH de un robot concreto.',
+  },
+  {
+    id: 'scara',
+    name: 'SCARA',
+    family: 'serial',
+    dof: 4,
+    status: 'planned',
+    plannedVersion: '0.3',
+    model: '2R planar + eje prismático vertical + rotación de muñeca',
+    summary: 'Rígido en Z y compliante en el plano. Muy usado en ensamble.',
+  },
+  {
+    id: 'cartesian',
+    name: 'Cartesiano (gantry)',
+    family: 'cartesian',
+    dof: 3,
+    status: 'planned',
+    plannedVersion: '0.3',
+    model: 'Tres ejes prismáticos ortogonales; FK e IK lineales',
+    summary: 'Como una impresora 3D o una CNC. Cinemática trivial, buen punto de comparación.',
+  },
+  {
+    id: 'delta',
+    name: 'Delta convencional',
+    family: 'parallel',
+    dof: 3,
+    status: 'planned',
+    plannedVersion: '0.5',
+    model: 'Cadena cerrada de 3 brazos; IK analítica por intersección esfera-círculo, FK por intersección de tres esferas',
+    summary: 'Robot paralelo colgado, rápido, para pick-and-place.',
+  },
+  {
+    id: 'delta-inverted',
+    name: 'Delta invertido (BRAD-4)',
+    family: 'parallel',
+    dof: 3,
+    status: 'waiting-data',
+    plannedVersion: '0.4',
+    model: 'Modelo propio: base en el suelo, motores cerca de la base, espacio de trabajo hacia arriba. Se deriva cuando exista el esquema mecánico real.',
+    summary: 'Proyecto de grado. Prioridad especial, pendiente de dimensiones y topología definitivas.',
+  },
+  {
+    id: 'stewart-gough',
+    name: 'Plataforma Stewart-Gough',
+    family: 'parallel',
+    dof: 6,
+    status: 'planned',
+    plannedVersion: '0.7',
+    model: 'IK cerrada (longitud de cada pata); FK numérica (Newton-Raphson) con múltiples soluciones',
+    summary: 'Seis actuadores lineales. Simuladores de vuelo y posicionadores de precisión.',
+  },
+  {
+    id: 'differential-drive',
+    name: 'Móvil diferencial',
+    family: 'mobile',
+    dof: 3,
+    status: 'planned',
+    plannedVersion: '0.6',
+    model: 'Modelo cinemático no holónomo (unicycle); integración de odometría',
+    summary: 'Dos ruedas motrices. Primer contacto con restricciones no holónomas.',
+  },
+  {
+    id: 'custom',
+    name: 'Arquitectura personalizada',
+    family: 'custom',
+    dof: null,
+    status: 'planned',
+    plannedVersion: '0.8',
+    model: 'Cadena serial descrita por el usuario (DH); las paralelas personalizadas requieren modelo propio',
+    summary: 'Diseña tu propia cadena y estudia su cinemática.',
+  },
+];
+
+export function getArchitecture(id: string): ArchitectureInfo | undefined {
+  return ARCHITECTURES.find((a) => a.id === id);
+}

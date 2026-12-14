@@ -1,0 +1,29 @@
+/**
+ * Prueba de humo de la interfaz: cada pantalla se renderiza sin lanzar errores
+ * y muestra su contenido clave. No reemplaza una revisión visual en navegador.
+ */
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { Academy } from '../features/academy/Academy';
+import { Dashboard } from '../features/dashboard/Dashboard';
+import { Evaluation } from '../features/evaluation/Evaluation';
+import { Explorer } from '../features/explorer/Explorer';
+import { Lab2R } from '../features/lab/Lab2R';
+import { MyRobots } from '../features/myrobots/MyRobots';
+
+const go = () => {};
+
+describe('pantallas', () => {
+  it.each([
+    ['Inicio', () => <Dashboard go={go} />, 'Abrir el laboratorio'],
+    ['Academia', () => <Academy go={go} />, 'Cinemática directa del brazo 2R'],
+    ['Laboratorio', () => <Lab2R />, 'No es una simulación física'],
+    ['Arquitecturas', () => <Explorer go={go} />, 'Delta invertido (BRAD-4)'],
+    ['Mis robots', () => <MyRobots go={go} />, 'Pendiente'],
+    ['Evaluación', () => <Evaluation />, 'Comprobar'],
+  ])('%s se renderiza', (_n, el, text) => {
+    const html = renderToString(el());
+    expect(html).toContain(text);
+    expect(html).not.toContain('NaN');
+  });
+});

@@ -1,0 +1,69 @@
+import type { RouteId } from '../../app/routes';
+import { ARCHITECTURES } from '../../core/architectures/registry';
+import { deg2rad } from '../../core/math/angles';
+import { BRAD4, pendingCount } from '../../core/robots/brad4';
+import { buildExercises } from '../../core/assessment/exercises2r';
+import { ArmView } from '../../ui/ArmView';
+import { AVAILABLE_LESSONS } from '../academy/lessons';
+import { DEFAULT_PARAMS } from '../lab/labState';
+import { useProgress } from '../progress';
+
+const MODULES: { id: RouteId; title: string; text: string; state: string }[] = [
+  { id: 'academia', title: 'Academia', text: 'Tres lecciones de cinemática del 2R con ecuaciones.', state: 'Disponible' },
+  { id: 'laboratorio', title: 'Laboratorio', text: 'Brazo 2R interactivo: directa, inversa y singularidades.', state: 'Disponible' },
+  { id: 'explorador', title: 'Arquitecturas', text: 'Diez arquitecturas con su modelo y su versión prevista.', state: 'Catálogo' },
+  { id: 'mis-robots', title: 'Mis robots', text: 'BRAD-4 y tus brazos 2R guardados.', state: 'Parcial' },
+  { id: 'evaluacion', title: 'Evaluación', text: 'Retos autocorregidos con el motor.', state: 'Disponible' },
+];
+
+export function Dashboard({ go }: { go: (r: RouteId) => void }) {
+  const [progress] = useProgress();
+  const total = buildExercises().length;
+  const available = ARCHITECTURES.filter((a) => a.status === 'available').length;
+  return (
+    <div className="page">
+      <section className="hero">
+        <div className="hero-text">
+          <p className="kicker">ROBO LAB · versión 0.1</p>
+          <h1>Aprende robótica moviendo robots, no leyendo PDFs</h1>
+          <p className="lede">
+            Empieza por el brazo de dos eslabones: la base de la cinemática que luego usarás en tu Delta invertido.
+          </p>
+          <div className="actions">
+            <button className="btn" onClick={() => go('laboratorio')}>Abrir el laboratorio</button>
+            <button className="btn ghost" onClick={() => go('academia')}>Empezar la primera lección</button>
+          </div>
+          <div className="stats">
+            <div><b className="num">{progress.lessonsRead.length}/{AVAILABLE_LESSONS.length}</b><span>lecciones leídas</span></div>
+            <div><b className="num">{progress.exercisesSolved.length}/{total}</b><span>retos resueltos</span></div>
+            <div><b className="num">{available}/{ARCHITECTURES.length}</b><span>arquitecturas con motor</span></div>
+          </div>
+        </div>
+        <figure className="hero-fig">
+          <ArmView params={DEFAULT_PARAMS} joints={{ q1: deg2rad(35), q2: deg2rad(55) }} showGrid
+            label="Brazo 2R en q1 35 grados y q2 55 grados" />
+          <figcaption>Pose calculada por el motor 2R: q₁ = 35°, q₂ = 55°, l₁ = 0.4 m, l₂ = 0.3 m.</figcaption>
+        </figure>
+      </section>
+
+      <section className="modules">
+        {MODULES.map((m) => (
+          <button key={m.id} className="card module" onClick={() => go(m.id)}>
+            <span className="module-state">{m.state}</span>
+            <h2>{m.title}</h2>
+            <p>{m.text}</p>
+          </button>
+        ))}
+      </section>
+
+      <section className="card featured brad-strip">
+        <div>
+          <h2>{BRAD4.name}</h2>
+          <p>Tu proyecto de grado tiene prioridad. Su modelo se escribirá con el esquema mecánico real: hoy faltan
+            {' '}{pendingCount(BRAD4)} datos.</p>
+        </div>
+        <button className="btn" onClick={() => go('mis-robots')}>Ver qué falta</button>
+      </section>
+    </div>
+  );
+}
