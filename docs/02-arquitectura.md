@@ -48,6 +48,19 @@ con diferencias finitas y casos fuera de alcance.
 - Laboratorio: selector 2R · 3R · SCARA · Cartesiano (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
   mismos datos. Cada vista lleva su nota de qué modela y que no es una simulación física.
 
+### Robustez de la vista 3D (0.3.1)
+Síntoma reportado: a veces el visor se congelaba o dejaba de dibujar. Causa encontrada y reproducida con Playwright:
+la comprobación de WebGL (`hasWebGL`) abría un contexto WebGL nuevo en cada render, es decir, en cada movimiento de un
+slider. Al pasar el límite del navegador (~16 contextos) aparecía "Too many active WebGL contexts. Oldest context will
+be lost" y el contexto perdido era el del visor. Cambios:
+- `hasWebGL` se calcula una vez por página y libera su contexto de prueba (`WEBGL_lose_context`). Prueba de regresión:
+  `features/lab/webgl.test.ts`.
+- Geometrías unitarias compartidas y escaladas: mover un slider ya no crea geometrías nuevas en la GPU.
+- Si el navegador aun así libera el contexto (falta de memoria gráfica, app en segundo plano), el visor muestra un aviso
+  con el botón *Reanudar la vista 3D*; si el navegador lo restaura solo, se redibuja. Al volver a la pestaña se fuerza un
+  redibujado. `dpr` limitado a 1.75.
+Verificación: 300 movimientos de slider sin pérdidas de contexto (antes, 3 pérdidas en 60).
+
 ### Convenciones de los motores 0.3
 - **3R planar** (`serial3r.ts`): φ = q1 + q2 + q3. IK de la pose (x, y, φ) por punto de muñeca y ley de cosenos;
   ramas por el signo de sin q2. det J = l1 l2 sin q2.
@@ -88,6 +101,14 @@ v0.2: IndexedDB, base `robolab`, almacén clave-valor `kv` (`app/storage.ts`, as
 - El service worker se registra solo en producción (`main.tsx`) con ruta relativa, así funciona en `/robo-lab/`.
 - `.github/workflows/deploy.yml`: pruebas y build en cada PR; en `main`, además, publica `dist/` en GitHub Pages
   (requiere Pages activado con origen "GitHub Actions").
+
+## Identidad visual (0.3.1)
+Paleta 60 / 30 / 10: amarillo `#F3CF1F` (fondo y superficies), negro `#161517` (navegación, botones, lienzos 2D y 3D),
+rosa `#FF2A95` (acento: elemento activo, efector, avisos, foco sobre fondo oscuro). Tokens en `:root` de `styles.css`.
+Contrastes WCAG medidos: negro sobre amarillo 11.9:1; rosa sobre negro 5.2:1; negro sobre rosa 5.2:1. El rosa sobre
+amarillo da 2.3:1, así que nunca se usa como texto sobre amarillo (para eso existe `--acc-text`, `#9E0060`). Los lienzos
+2D y 3D usan siempre fondo negro con eslabones amarillos y rosa, en ambos temas. Tema oscuro: fondo negro, amarillo
+como color principal. Íconos de la PWA regenerados con la paleta.
 
 ## Pedagogía
 Ciclo por tema: **lección** (concepto + ecuación) → **laboratorio** (manipular y ver la ecuación en acción) →

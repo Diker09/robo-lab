@@ -3,14 +3,24 @@ import type { SceneModel } from './sceneModel';
 
 const Viewer3D = lazy(() => import('./Viewer3D'));
 
-function hasWebGL(): boolean {
-  if (typeof document === 'undefined') return false;
+/**
+ * ¿Hay WebGL? Se averigua UNA sola vez por página y el contexto de prueba se libera enseguida.
+ * Antes se comprobaba en cada render (cada movimiento de un slider) y cada prueba abría un contexto WebGL nuevo:
+ * el navegador, al pasar su límite (~16), cerraba el más antiguo, que era el del visor, y la vista se congelaba.
+ */
+let webglSupport: boolean | undefined;
+export function hasWebGL(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
+  if (typeof document === 'undefined') return false; // render en servidor / pruebas: no se guarda
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    webglSupport = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
