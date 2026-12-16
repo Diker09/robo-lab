@@ -10,7 +10,7 @@ con el formato `robolab-contenido`. Hay dos clases:
 
 El repositorio es público y la app se publica en GitHub Pages. Por eso **el texto de libros con derechos de autor
 nunca va en el repositorio**: el curso propio está escrito con palabras propias y solo cita capítulos
-(Craig, Niku). Los enunciados exactos de un libro, si se quieren tener, van en un paquete privado que se guarda
+(Craig, Niku, Barrientos). Los enunciados exactos de un libro, si se quieren tener, van en un paquete privado que se guarda
 fuera del repositorio (por ejemplo, en Google Drive) y se importa desde Academia → Contenido privado.
 
 Un paquete privado no entra en los respaldos (Mis robots → Respaldo): para pasarlo a otro dispositivo se vuelve a

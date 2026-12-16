@@ -26,14 +26,14 @@ const f = (key: string, label: string, unit: string, expected: number, tolerance
 const fmt = (v: number, d = 3) => String(Number(v.toFixed(d)));
 
 const REF = {
-  transformaciones: 'Craig, cap. 2 · Niku, cap. 2',
-  dh: 'Craig, cap. 3 (usa la variante modificada) · Niku, cap. 2',
-  directa: 'Craig, cap. 3 · Niku, cap. 2',
-  inversa: 'Craig, cap. 4 · Niku, cap. 2',
-  jacobiano: 'Craig, cap. 5 · Niku, cap. 3',
-  dinamica: 'Craig, cap. 6 · Niku, cap. 4',
-  trayectorias: 'Craig, cap. 7 · Niku, cap. 5',
-  control: 'Craig, caps. 9 y 10 · Niku, caps. 6 y 7',
+  transformaciones: 'Craig, cap. 2 · Niku, cap. 2 · Barrientos, cap. 3',
+  dh: 'Craig, cap. 3 (usa la variante modificada) · Niku, cap. 2 · Barrientos, sec. 4.1',
+  directa: 'Craig, cap. 3 · Niku, cap. 2 · Barrientos, sec. 4.1',
+  inversa: 'Craig, cap. 4 · Niku, cap. 2 · Barrientos, sec. 4.2',
+  jacobiano: 'Craig, cap. 5 · Niku, cap. 3 · Barrientos, sec. 4.3',
+  dinamica: 'Craig, cap. 6 · Niku, cap. 4 · Barrientos, cap. 5',
+  trayectorias: 'Craig, cap. 7 · Niku, cap. 5 · Barrientos, cap. 6',
+  control: 'Craig, caps. 9 y 10 · Niku, caps. 6 y 7 · Barrientos, cap. 7',
 };
 
 // ---------------------------------------------------------------- ejercicios (valores del motor)
