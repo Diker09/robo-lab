@@ -12,10 +12,10 @@ const minimal = (over: Record<string, unknown> = {}) => ({
   courses: [{
     id: 'c1',
     title: 'Curso',
-    lessons: [{ id: 'l1', title: 'Lección', blocks: [{ type: 'p', text: 'Hola $x^2$' }, { type: 'math', tex: 'a=b' }] }],
+    lessons: [{ id: 'l1', title: 'Lección', blocks: [{ type: 'p', text: 'Hola $x^2$' }, { type: 'math', tex: 'a=b' }, { type: 'pre', text: '⎡ 1 0 ⎤\n⎣ 0 1 ⎦' }] }],
     exercises: [
       { id: 'e1', title: 'Numérico', statement: '¿2+2?', fields: [{ key: 'r', label: 'r', unit: '', expected: 4, tolerance: 0.1 }] },
-      { id: 'e2', title: 'Abierto', statement: 'Deduce…', solution: [{ type: 'p', text: 'Así.' }] },
+      { id: 'e2', title: 'Abierto', statement: 'Deduce…', data: [{ type: 'pre', text: '1 2' }], solution: [{ type: 'p', text: 'Así.' }] },
     ],
   }],
   ...over,

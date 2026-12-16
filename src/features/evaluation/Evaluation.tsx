@@ -10,6 +10,7 @@ interface CardData {
   pid: string;
   title: string;
   statement: string;
+  data?: Block[];
   ref?: string;
   hint?: string;
   fields: NumericField[];
@@ -45,6 +46,7 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
       <div className="arch-top"><h2>{ex.title}</h2>{(solved || allOk) && <span className="badge badge-available">Resuelto</span>}</div>
       {ex.ref && <p className="small ex-ref">Para ampliar: {ex.ref}</p>}
       <p><RichText text={ex.statement} /></p>
+      {ex.data && <Blocks blocks={ex.data} />}
       {numeric && (
         <div className="ex-fields">
           {ex.fields.map((f) => (

@@ -21,6 +21,8 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
             return <p key={i} className="lesson-note"><RichText text={b.text} /></p>;
           case 'math':
             return <Tex key={i} block math={b.tex} />;
+          case 'pre':
+            return <pre key={i} className="pre-block">{b.text}</pre>;
           case 'list':
             return <ul key={i}>{b.items.map((it, j) => <li key={j}><RichText text={it} /></li>)}</ul>;
           case 'table':

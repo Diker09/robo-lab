@@ -18,11 +18,11 @@
  *     "courses": [{
  *       "id": "posicion", "title": "…", "summary": "…",     (summary opcional)
  *       "lessons":   [{ "id", "title", "minutes"?, "ref"?, "blocks": [Bloque] }],
- *       "exercises": [{ "id", "title", "ref"?, "statement", "hint"?, "fields"?: [Campo], "solution"?: [Bloque] }]
+ *       "exercises": [{ "id", "title", "ref"?, "statement", "data"?: [Bloque], "hint"?, "fields"?: [Campo], "solution"?: [Bloque] }]
  *     }]
  *   }
  *
- *   Bloque: { "type": "p" | "note", "text" }  ·  { "type": "math", "tex" }
+ *   Bloque: { "type": "p" | "note" | "pre", "text" }  ·  { "type": "math", "tex" }
  *           { "type": "list", "items": [texto] }  ·  { "type": "table", "head"?: [texto], "rows": [[texto]] }
  *   Campo:  { "key", "label", "unit", "expected", "tolerance" }
  *
@@ -49,6 +49,7 @@ export type Block =
   | { type: 'p'; text: string }
   | { type: 'note'; text: string }
   | { type: 'math'; tex: string }
+  | { type: 'pre'; text: string }
   | { type: 'list'; items: string[] }
   | { type: 'table'; head?: string[]; rows: string[][] };
 
@@ -73,6 +74,8 @@ export interface PackExercise {
   title: string;
   ref?: string;
   statement: string;
+  /** Bloques que completan el enunciado (datos, matrices, tablas); se ven siempre. */
+  data?: Block[];
   /** Fórmula LaTeX de apoyo. */
   hint?: string;
   fields?: PackField[];
@@ -160,6 +163,8 @@ function block(v: unknown, path: string): Block {
       return { type: b.type, text: str(b.text, `${path}.text`, MAX_TEXT) };
     case 'math':
       return { type: 'math', tex: str(b.tex, `${path}.tex`, MAX_TEXT) };
+    case 'pre':
+      return { type: 'pre', text: str(b.text, `${path}.text`, MAX_TEXT) };
     case 'list':
       return { type: 'list', items: arr(b.items, `${path}.items`, 50).map((x, i) => str(x, `${path}.items[${i}]`, MAX_TEXT)) };
     case 'table': {
@@ -169,7 +174,7 @@ function block(v: unknown, path: string): Block {
       return t;
     }
     default:
-      return fail(`${path}.type`, 'debe ser p, note, math, list o table');
+      return fail(`${path}.type`, 'debe ser p, note, math, pre, list o table');
   }
 }
 
@@ -218,6 +223,7 @@ function exercise(v: unknown, path: string): PackExercise {
     out.fields = arr(e.fields, `${path}.fields`, MAX_FIELDS).map((f, i) => field(f, `${path}.fields[${i}]`));
     unique(out.fields.map((f) => f.key), `${path}.fields`);
   }
+  if (e.data !== undefined) out.data = blocks(e.data, `${path}.data`);
   if (e.solution !== undefined) out.solution = blocks(e.solution, `${path}.solution`);
   if (!out.fields?.length && !out.solution?.length) fail(path, 'necesita campos para comprobar o una solución');
   return out;

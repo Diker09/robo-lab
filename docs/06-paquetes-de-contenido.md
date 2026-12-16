@@ -40,6 +40,7 @@ importar el mismo archivo. Importar un paquete con el mismo `id` lo sustituye. E
           "title": "Problema 2.1",
           "ref": "Opcional",
           "statement": "Texto con fórmulas entre $…$",
+          "data": [ … ],
           "hint": "Fórmula LaTeX opcional",
           "fields": [{ "key": "x", "label": "x", "unit": "m", "expected": 0.5, "tolerance": 0.005 }],
           "solution": [ … ]
@@ -54,13 +55,14 @@ Bloques (`blocks` y `solution`):
 
 - `{ "type": "p", "text": "…" }` párrafo; `{ "type": "note", "text": "…" }` nota destacada.
 - `{ "type": "math", "tex": "…" }` fórmula en bloque (LaTeX, KaTeX).
+- `{ "type": "pre", "text": "…" }` texto con espacios fijos, tal cual (sin fórmulas), para matrices copiadas de un PDF.
 - `{ "type": "list", "items": ["…"] }`.
 - `{ "type": "table", "head": ["…"], "rows": [["…"]] }`.
 
 En cualquier texto, lo que va entre `$…$` se dibuja como fórmula; `\$` es un signo de dólar. El texto nunca se
 interpreta como HTML.
 
-Un ejercicio necesita `fields` (se comprueba con la tolerancia de cada campo), `solution` (se autoevalúa: se ve la
+`data` son bloques que completan el enunciado (una matriz, una tabla) y se ven siempre. Un ejercicio necesita `fields` (se comprueba con la tolerancia de cada campo), `solution` (se autoevalúa: se ve la
 solución y se marca como resuelto) o ambos. Los ids de paquete, curso, lección y ejercicio usan minúsculas,
 números, `.`, `-` y `_`; las claves de campo, letras sin tilde, números y `_`. El id `robolab` está reservado.
 

@@ -212,3 +212,4 @@ label.btn.disabled{opacity:.5;pointer-events:none}
 .pack-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
 .ex-ref{margin:-4px 0 8px}
 .eval-section{margin:26px 0 10px}
+.pre-block{font:13px/1.35 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:8px 0 14px}
