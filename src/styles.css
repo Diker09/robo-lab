@@ -197,3 +197,7 @@ label.btn.disabled{opacity:.5;pointer-events:none}
 .modes{border:0;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
 .modes label{display:flex;gap:8px;align-items:flex-start;min-height:44px;align-items:center}
 .modes input{width:20px;height:20px;accent-color:var(--pri)}
+.solutions h3{font-size:15px;margin:8px 0 4px}
+.solutions ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.solutions li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line, rgba(127,127,127,.25))}
+.solutions li .small-btn{flex:none}

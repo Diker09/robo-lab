@@ -10,7 +10,7 @@ Cada fase es pequeña y verificable: termina con pruebas en verde y una versión
 | **0.3.1 (hecha)** | Paleta amarillo / negro / rosa; arreglo del congelamiento de la vista 3D (contextos WebGL) con aviso y reanudación | Prueba de regresión; 300 movimientos de slider sin pérdida de contexto |
 | 0.4 | **Delta invertido BRAD-4**: modelo propio a partir del esquema mecánico real; IK, FK, espacio de trabajo | Pruebas con casos medidos en el prototipo físico |
 | 0.5 | Delta convencional, comparativo con el invertido | Pruebas; comparación de espacios de trabajo |
-| 0.6 | Serial 6R con DH; robot móvil diferencial | Pruebas con robots de referencia publicados |
+| **0.6 (parte 1)** | Serial 6R con DH: EPSON C3-A601S en el laboratorio (FK, IK cerrada por desacoplo con 8 soluciones y rangos del manual, jacobiano 6×6, vista 3D). Pendiente: robot móvil diferencial | Cotas del manual en la posición de cero; soluciones de la pose A del informe de laboratorio; FK∘IK; jacobiano vs. diferencias finitas; fuera de alcance |
 | 0.7 | Stewart-Gough (IK cerrada, FK numérica) | Pruebas de convergencia y múltiples soluciones |
 | 0.8 | Arquitecturas personalizadas (cadenas seriales por DH) | Pruebas con cadenas conocidas |
 | 0.9 | Dinámica básica (solo donde haya modelo probado), trayectorias | Conservación de energía y casos analíticos |

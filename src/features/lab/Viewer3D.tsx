@@ -118,6 +118,7 @@ function BoxEdges({ size, color }: { size: [number, number, number]; color: stri
 
 function Workspace({ m }: { m: SceneModel }) {
   const w = m.workspace;
+  if (w.kind === 'none') return null;
   const mat = <meshBasicMaterial color={SCENE.workspace} transparent opacity={0.08} side={THREE.DoubleSide} depthWrite={false} />;
   if (w.kind === 'ring') {
     return (
@@ -183,6 +184,9 @@ function Scene({ m }: { m: SceneModel }) {
       {dir !== undefined && (
         <Bar from={eff} to={{ x: eff.x + Math.cos(dir) * e * 0.12, y: eff.y + Math.sin(dir) * e * 0.12, z: eff.z }} radius={r * 0.35} color={SCENE.accent} />
       )}
+      {m.toolAxis && (
+        <Bar from={eff} to={{ x: eff.x + m.toolAxis.x * e * 0.12, y: eff.y + m.toolAxis.y * e * 0.12, z: eff.z + m.toolAxis.z * e * 0.12 }} radius={r * 0.35} color={SCENE.accent} />
+      )}
       {m.target && (
         <mesh geometry={GEO.torus} position={toThree(m.target.at)} scale={r * 2.4}>
           <meshBasicMaterial color={m.target.ok ? SCENE.ok : SCENE.accent} />
@@ -201,7 +205,7 @@ export default function Viewer3D({ model, label }: Viewer3DProps) {
   const [lost, setLost] = useState(false);
   const [generation, setGeneration] = useState(0);
   const e = model.extent;
-  const center: [number, number, number] = [0, model.workspace.kind === 'ring' ? 0 : e * 0.35, 0];
+  const center: [number, number, number] = [0, model.workspace.kind === 'ring' ? 0 : model.workspace.kind === 'none' ? e * 0.5 : e * 0.35, 0];
   const onLost = useMemo(() => () => setLost(true), []);
   const onRestored = useMemo(() => () => setLost(false), []);
   return (
