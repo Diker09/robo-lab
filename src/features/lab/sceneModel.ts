@@ -10,6 +10,8 @@ import * as cart from '../../core/kinematics/cartesian';
 import * as scara from '../../core/kinematics/scara';
 import * as s2r from '../../core/kinematics/serial2r';
 import * as s3r from '../../core/kinematics/serial3r';
+import * as s6r from '../../core/kinematics/serial6r';
+import { column, positionOf } from '../../core/math/homogeneous';
 import type { Vec3 } from '../../core/math/vec3';
 
 export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool';
@@ -21,7 +23,9 @@ export interface SceneJoint { at: Vec3; kind: JointKind }
 export type SceneWorkspace =
   | { kind: 'ring'; rMin: number; rMax: number; z: number }
   | { kind: 'cylinder'; rMin: number; rMax: number; zMin: number; zMax: number }
-  | { kind: 'box'; min: Vec3; max: Vec3 };
+  | { kind: 'box'; min: Vec3; max: Vec3 }
+  /** Sin volumen dibujado: el espacio de trabajo real del 6R no se reduce a una figura simple. */
+  | { kind: 'none' };
 
 export interface SceneModel {
   links: SceneLink[];
@@ -29,6 +33,8 @@ export interface SceneModel {
   effector: Vec3;
   /** Dirección de la herramienta en el plano XY (ángulo desde +X), si la arquitectura la tiene. */
   toolAngle?: number;
+  /** Dirección 3D de la herramienta (unitaria), para brazos espaciales. */
+  toolAxis?: Vec3;
   target?: { at: Vec3; ok: boolean };
   workspace: SceneWorkspace;
   /** Tamaño característico de la escena, para la cámara, la cuadrícula y el grosor de los eslabones. */
@@ -129,5 +135,33 @@ export function modelCartesian(p: cart.CartesianParams, q: cart.JointsCartesian,
     target,
     workspace: { kind: 'box', min, max },
     extent: Math.max(span, top),
+  };
+}
+
+export function model6R(p: s6r.Serial6RParams, q: s6r.Joints6R, tool = 0, target?: { at: Vec3; ok: boolean }): SceneModel {
+  const f = s6r.forwardKinematics(p, q, tool);
+  const o = f.frames.map(positionOf);
+  const shoulderTop = p3(0, 0, p.d1);
+  const a = column(f.T, 2);
+  return {
+    links: [
+      { from: o[0], to: shoulderTop, kind: 'column' },
+      { from: shoulderTop, to: o[1], kind: 'column' },
+      { from: o[1], to: o[2], kind: 'link' },
+      { from: o[3], to: f.wrist, kind: 'link' },
+      { from: f.wrist, to: f.tip, kind: 'link-accent' },
+    ],
+    joints: [
+      { at: o[0], kind: 'base' },
+      { at: o[1], kind: 'revolute' },
+      { at: o[2], kind: 'revolute' },
+      { at: f.wrist, kind: 'revolute' },
+    ],
+    effector: f.tip,
+    // La herramienta apunta al revés de a (a va de la brida hacia la muñeca).
+    toolAxis: { x: -a.x, y: -a.y, z: -a.z },
+    target,
+    workspace: { kind: 'none' },
+    extent: p.a1 + p.a2 + p.l4 + p.l6 + tool,
   };
 }

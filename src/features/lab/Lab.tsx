@@ -2,6 +2,7 @@ import { usePersistentState } from '../../app/usePersistentState';
 import { Lab2R } from './Lab2R';
 import { Lab3R } from './Lab3R';
 import { LabCartesian } from './LabCartesian';
+import { LabEpson } from './LabEpson';
 import { LabScara } from './LabScara';
 
 export const LAB_ARCHES = [
@@ -9,6 +10,7 @@ export const LAB_ARCHES = [
   { id: 'serial-3r', label: '3R planar', lede: 'Tres eslabones en un plano: posición y orientación del efector, con dos ramas de solución.' },
   { id: 'scara', label: 'SCARA', lede: 'Dos giros horizontales, un eje vertical y el giro de la herramienta.' },
   { id: 'cartesian', label: 'Cartesiano', lede: 'Tres ejes lineales ortogonales: la cinemática más simple, para comparar.' },
+  { id: 'epson-c3', label: 'Epson C3 (6R)', lede: 'Brazo industrial real de seis ejes: modelo de Denavit-Hartenberg, muñeca esférica y las ocho soluciones de la inversa.' },
 ] as const;
 
 export type LabArch = (typeof LAB_ARCHES)[number]['id'];
@@ -36,6 +38,7 @@ export function Lab({ initial }: { initial?: LabArch } = {}) {
       {arch === 'serial-3r' && <Lab3R />}
       {arch === 'scara' && <LabScara />}
       {arch === 'cartesian' && <LabCartesian />}
+      {arch === 'epson-c3' && <LabEpson />}
     </div>
   );
 }

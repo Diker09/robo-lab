@@ -7,8 +7,10 @@ import * as cart from '../../core/kinematics/cartesian';
 import * as scara from '../../core/kinematics/scara';
 import * as s2r from '../../core/kinematics/serial2r';
 import * as s3r from '../../core/kinematics/serial3r';
+import * as s6r from '../../core/kinematics/serial6r';
+import { EPSON_C3 } from '../../core/robots/epsonC3';
 import { det } from '../../core/math/vec3';
-import { model2R, model3R, modelCartesian, modelScara, toThree } from './sceneModel';
+import { model2R, model3R, model6R, modelCartesian, modelScara, toThree } from './sceneModel';
 
 describe('modelo de escena 3D', () => {
   it('2R: mismos puntos en 2D y 3D (z = 0)', () => {
@@ -30,6 +32,19 @@ describe('modelo de escena 3D', () => {
     expect(m.effector).toEqual({ x: f.effector.x, y: f.effector.y, z: 0 });
     expect(m.joints[2].at).toEqual({ x: f.j3.x, y: f.j3.y, z: 0 });
     expect(m.toolAngle).toBe(f.phi);
+  });
+
+  it('Epson C3: la punta, la muñeca y la dirección de la herramienta vienen de la FK', () => {
+    const q = [0.4, -0.8, -0.35, 0.2, -0.4, 0.1] as s6r.Joints6R;
+    const f = s6r.forwardKinematics(EPSON_C3, q, 0.05);
+    const m = model6R(EPSON_C3, q, 0.05);
+    expect(m.effector).toEqual(f.tip);
+    expect(m.links[4]).toEqual({ from: f.wrist, to: f.tip, kind: 'link-accent' });
+    // La herramienta apunta de la muñeca hacia la punta.
+    const d = Math.hypot(f.tip.x - f.wrist.x, f.tip.y - f.wrist.y, f.tip.z - f.wrist.z);
+    expect(m.toolAxis!.x).toBeCloseTo((f.tip.x - f.wrist.x) / d, 12);
+    expect(m.toolAxis!.z).toBeCloseTo((f.tip.z - f.wrist.z) / d, 12);
+    expect(m.workspace).toEqual({ kind: 'none' });
   });
 
   it('SCARA: la punta y los ejes coinciden con la FK', () => {
