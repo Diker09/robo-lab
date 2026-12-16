@@ -31,6 +31,9 @@ describe('pantallas', () => {
     ['Arquitecturas', () => <Explorer go={go} />, 'Delta invertido (BRAD-4)'],
     ['Mis robots', () => <MyRobots go={go} />, 'Exportar'],
     ['Evaluación', () => <Evaluation />, 'Comprobar'],
+    ['Evaluación (curso de manipuladores)', () => <Evaluation />, 'Centro de la muñeca'],
+    ['Academia (curso de manipuladores)', () => <Academy go={go} />, 'La convención de Denavit-Hartenberg'],
+    ['Academia (contenido privado)', () => <Academy go={go} />, 'Importar paquete'],
   ])('%s se renderiza', (_n, el, text) => {
     const html = renderToString(el());
     expect(html).toContain(text);

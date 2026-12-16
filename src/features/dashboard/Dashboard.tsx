@@ -5,20 +5,32 @@ import { BRAD4, pendingCount } from '../../core/robots/brad4';
 import { buildExercises } from '../../core/assessment/exercises2r';
 import { ArmView } from '../../ui/ArmView';
 import { AVAILABLE_LESSONS } from '../academy/lessons';
+import { progressId } from '../content/pack';
+import { useAllPacks } from '../content/useContent';
 import { DEFAULT_PARAMS } from '../lab/labState';
 import { useProgress } from '../progress';
 
 const MODULES: { id: RouteId; title: string; text: string; state: string }[] = [
-  { id: 'academia', title: 'Academia', text: 'Tres lecciones de cinemática del 2R con ecuaciones.', state: 'Disponible' },
-  { id: 'laboratorio', title: 'Laboratorio', text: 'Brazo 2R interactivo: directa, inversa y singularidades.', state: 'Disponible' },
+  { id: 'academia', title: 'Academia', text: 'Cinemática del 2R y un curso de manipuladores: de DH al control.', state: 'Disponible' },
+  { id: 'laboratorio', title: 'Laboratorio', text: 'Brazos 2R, 3R, SCARA, cartesiano y EPSON C3: directa, inversa y singularidades.', state: 'Disponible' },
   { id: 'explorador', title: 'Arquitecturas', text: 'Diez arquitecturas con su modelo y su versión prevista.', state: 'Catálogo' },
   { id: 'mis-robots', title: 'Mis robots', text: 'BRAD-4 y tus brazos 2R guardados.', state: 'Parcial' },
-  { id: 'evaluacion', title: 'Evaluación', text: 'Retos autocorregidos con el motor.', state: 'Disponible' },
+  { id: 'evaluacion', title: 'Evaluación', text: 'Retos autocorregidos con el motor, por tema.', state: 'Disponible' },
 ];
 
 export function Dashboard({ go }: { go: (r: RouteId) => void }) {
   const [progress] = useProgress();
-  const total = buildExercises().length;
+  const { packs } = useAllPacks();
+  const lessonIds = new Set([
+    ...AVAILABLE_LESSONS.map((l) => l.id),
+    ...packs.flatMap((p) => p.courses.flatMap((c) => c.lessons.map((l) => progressId(p.id, c.id, l.id)))),
+  ]);
+  const exerciseIds = new Set([
+    ...buildExercises().map((e) => e.id),
+    ...packs.flatMap((p) => p.courses.flatMap((c) => c.exercises.map((e) => progressId(p.id, c.id, e.id)))),
+  ]);
+  const read = progress.lessonsRead.filter((id) => lessonIds.has(id)).length;
+  const solved = progress.exercisesSolved.filter((id) => exerciseIds.has(id)).length;
   const available = ARCHITECTURES.filter((a) => a.status === 'available').length;
   return (
     <div className="page">
@@ -34,8 +46,8 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
             <button className="btn ghost" onClick={() => go('academia')}>Empezar la primera lección</button>
           </div>
           <div className="stats">
-            <div><b className="num">{progress.lessonsRead.length}/{AVAILABLE_LESSONS.length}</b><span>lecciones leídas</span></div>
-            <div><b className="num">{progress.exercisesSolved.length}/{total}</b><span>retos resueltos</span></div>
+            <div><b className="num">{read}/{lessonIds.size}</b><span>lecciones leídas</span></div>
+            <div><b className="num">{solved}/{exerciseIds.size}</b><span>retos resueltos</span></div>
             <div><b className="num">{available}/{ARCHITECTURES.length}</b><span>arquitecturas con motor</span></div>
           </div>
         </div>

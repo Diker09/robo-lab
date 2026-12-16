@@ -201,3 +201,15 @@ label.btn.disabled{opacity:.5;pointer-events:none}
 .solutions ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .solutions li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line, rgba(127,127,127,.25))}
 .solutions li .small-btn{flex:none}
+/* Contenido (paquetes) */
+.lesson-note{font-size:15px;color:var(--muted);border-left:4px solid var(--pink);padding-left:12px}
+.lesson ul{padding-left:22px}.lesson li{margin:4px 0}
+.table-wrap{overflow-x:auto;margin:8px 0 14px}
+.data-table{border-collapse:collapse;font-size:15px}
+.data-table th,.data-table td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;white-space:nowrap}
+.data-table th{color:var(--muted);font-weight:600}
+.pack-list{list-style:none;padding:0;margin:12px 0 0}
+.pack-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.ex-ref{margin:-4px 0 8px}
+.eval-section{margin:26px 0 10px}
+.pre-block{font:13px/1.35 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:8px 0 14px}

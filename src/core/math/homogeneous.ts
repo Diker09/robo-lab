@@ -68,3 +68,39 @@ export const cross3 = (a: Vec3, b: Vec3): Vec3 => ({
 });
 
 export const dot3 = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
+
+/** Transformación homogénea a partir de una rotación y una posición. */
+export function fromRotationPosition(r: Mat3, p: Vec3): Mat4 {
+  return [
+    [r[0][0], r[0][1], r[0][2], p.x],
+    [r[1][0], r[1][1], r[1][2], p.y],
+    [r[2][0], r[2][1], r[2][2], p.z],
+    [0, 0, 0, 1],
+  ];
+}
+
+/** Inversa de una transformación homogénea: [Rᵀ, −Rᵀp]. */
+export function invert4(t: Mat4): Mat4 {
+  const rt = transpose3(rotationOf(t));
+  const p = positionOf(t);
+  return fromRotationPosition(rt, {
+    x: -(rt[0][0] * p.x + rt[0][1] * p.y + rt[0][2] * p.z),
+    y: -(rt[1][0] * p.x + rt[1][1] * p.y + rt[1][2] * p.z),
+    z: -(rt[2][0] * p.x + rt[2][1] * p.y + rt[2][2] * p.z),
+  });
+}
+
+/** Aplica una transformación a un punto: T·[p; 1]. */
+export function transformPoint(t: Mat4, p: Vec3): Vec3 {
+  return {
+    x: t[0][0] * p.x + t[0][1] * p.y + t[0][2] * p.z + t[0][3],
+    y: t[1][0] * p.x + t[1][1] * p.y + t[1][2] * p.z + t[1][3],
+    z: t[2][0] * p.x + t[2][1] * p.y + t[2][2] * p.z + t[2][3],
+  };
+}
+
+/** Ángulo (rad, 0…π) de la rotación equivalente eje-ángulo: cos θ = (traza − 1)/2. */
+export function rotationAngle(r: Mat3): number {
+  const c = (r[0][0] + r[1][1] + r[2][2] - 1) / 2;
+  return Math.acos(Math.min(1, Math.max(-1, c)));
+}

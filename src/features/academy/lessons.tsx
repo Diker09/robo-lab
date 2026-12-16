@@ -91,8 +91,6 @@ export const COURSES: Course[] = [
           </>
         ),
       },
-      { id: 'homogeneas', title: 'Transformaciones homogéneas', minutes: 0 },
-      { id: 'dh', title: 'Denavit-Hartenberg', minutes: 0 },
       { id: 'paralelos', title: 'Introducción a robots paralelos', minutes: 0 },
       { id: 'delta-invertido', title: 'El Delta invertido (BRAD-4)', minutes: 0 },
     ],
