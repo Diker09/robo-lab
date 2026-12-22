@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildManipulatorsPack } from './manipuladores';
+import { buildOwnPack } from './manipuladores';
 import { validatePack } from './pack';
 
-const pack = buildManipulatorsPack();
-const course = pack.courses[0];
+const pack = buildOwnPack();
+const course = pack.courses.find((c) => c.id === 'manipuladores')!;
 const ex = (id: string) => {
   const e = course.exercises.find((x) => x.id === id);
   if (!e?.fields) throw new Error(id);

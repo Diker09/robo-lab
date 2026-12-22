@@ -13,11 +13,11 @@ import { DEFAULT_PARAMS } from '../lab/labState';
 import { useProgress } from '../progress';
 
 const MODULES: { id: RouteId; title: string; text: string; state: string }[] = [
-  { id: 'academia', title: 'Academia', text: 'Cinemática del 2R y un curso de manipuladores: de DH al control.', state: 'Disponible' },
+  { id: 'academia', title: 'Academia', text: 'Qué es un robot, tipos, sensores y control; después, cinemática y manipuladores.', state: 'Disponible' },
   { id: 'laboratorio', title: 'Laboratorio', text: 'Brazos 2R, 3R, SCARA, cartesiano y EPSON C3: directa, inversa y singularidades.', state: 'Disponible' },
   { id: 'explorador', title: 'Arquitecturas', text: 'Diez arquitecturas con su modelo y su versión prevista.', state: 'Catálogo' },
   { id: 'mis-robots', title: 'Mis robots', text: 'BRAD-4 y tus brazos 2R guardados.', state: 'Parcial' },
-  { id: 'evaluacion', title: 'Evaluación', text: 'Retos con figura, autocorregidos con el motor.', state: 'Disponible' },
+  { id: 'evaluacion', title: 'Evaluación', text: 'Preguntas y retos con figura que se corrigen solos.', state: 'Disponible' },
 ];
 
 export function Dashboard({ go }: { go: (r: RouteId) => void }) {
@@ -41,7 +41,7 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
           <p className="kicker">ROBO LAB · versión {APP_VERSION}</p>
           <h1>Aprende robótica moviendo robots, no leyendo PDFs</h1>
           <p className="lede">
-            Empieza por el brazo de dos eslabones: la base de la cinemática que luego usarás en tu Delta invertido.
+            Empieza por qué es un robot y qué tipos hay. Después, mueve brazos y aprende la cinemática que usarás en tu Delta invertido.
           </p>
           <div className="actions">
             <button className="btn" onClick={() => go('laboratorio')}>Abrir el laboratorio</button>

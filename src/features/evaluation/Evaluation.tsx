@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { buildExercises, gradeField, type FieldVerdict, type NumericField } from '../../core/assessment/exercises2r';
 import { Tex } from '../../ui/Tex';
 import { Blocks, RichText } from '../content/RichText';
-import { progressId, type Block } from '../content/pack';
+import { progressId, type Block, type PackChoice } from '../content/pack';
 import { useAllPacks } from '../content/useContent';
 import { exerciseFigure } from '../figures/exerciseFigures';
 import { useProgress } from '../progress';
@@ -17,6 +17,7 @@ interface CardData {
   ref?: string;
   hint?: string;
   fields: NumericField[];
+  choice?: PackChoice;
   solution?: Block[];
 }
 
@@ -32,7 +33,11 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
   const [hint, setHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [tries, setTries] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [checked, setChecked] = useState<number | null>(null);
   const numeric = ex.fields.length > 0;
+  const { choice } = ex;
+  const choiceOk = !!choice && checked === choice.answer;
 
   const check = () => {
     const v: Record<string, FieldVerdict> = {};
@@ -41,7 +46,7 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
     setTries((t) => t + 1);
     if (Object.values(v).every((x) => x === 'correct')) onSolved();
   };
-  const allOk = verdicts && Object.values(verdicts).every((x) => x === 'correct');
+  const allOk = choiceOk || (verdicts && Object.values(verdicts).every((x) => x === 'correct'));
   const revealNumbers = numeric && tries >= 2 && !allOk;
 
   return (
@@ -63,13 +68,28 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
           ))}
         </div>
       )}
+      {choice && (
+        <fieldset className="choices">
+          <legend className="visually-hidden">Opciones</legend>
+          {choice.options.map((o, i) => (
+            <label key={o} className={checked === i ? (choiceOk ? 'correct' : 'wrong') : ''}>
+              <input type="radio" name={ex.pid} checked={picked === i} onChange={() => { setPicked(i); setChecked(null); }} />
+              <span><RichText text={o} /></span>
+            </label>
+          ))}
+          {checked !== null && (
+            <p className="note" role="status">{choiceOk ? <>Correcto. {choice.explain && <RichText text={choice.explain} />}</> : 'No es esa. Prueba con otra.'}</p>
+          )}
+        </fieldset>
+      )}
       <div className="actions">
+        {choice && <button className="btn" disabled={picked === null} onClick={() => { setChecked(picked); if (picked === choice.answer) onSolved(); }}>Comprobar</button>}
         {numeric && <button className="btn" onClick={check}>Comprobar</button>}
         {ex.hint && <button className="btn ghost" onClick={() => setHint(!hint)}>{hint ? 'Ocultar fórmula' : 'Ver fórmula'}</button>}
-        {ex.solution && (!numeric || revealNumbers || allOk) && (
+        {ex.solution && ((!numeric && !choice) || revealNumbers || allOk) && (
           <button className="btn ghost" onClick={() => setShowSolution(!showSolution)}>{showSolution ? 'Ocultar solución' : 'Ver solución'}</button>
         )}
-        {!numeric && !solved && <button className="btn ghost" onClick={onSolved}>Marcar como resuelto</button>}
+        {!numeric && !choice && !solved && <button className="btn ghost" onClick={onSolved}>Marcar como resuelto</button>}
       </div>
       {hint && ex.hint && <Tex block math={ex.hint} />}
       {revealNumbers && (
@@ -108,19 +128,26 @@ export function Evaluation() {
   const { packs } = useAllPacks();
   const [progress, mark] = useProgress();
   const markSolved = (id: string) => mark('exercisesSolved', id);
-  const sections = useMemo(() => packs.flatMap((pack) => pack.courses.filter((c) => c.exercises.length).map((course) => ({
+  const [only, setOnly] = useState<string | null>(null);
+  const own = useMemo(() => packs.flatMap((pack) => pack.courses.filter((c) => c.exercises.length).map((course) => ({
     key: `${pack.id}/${course.id}`,
     title: course.title,
     note: pack.id === 'robolab' ? undefined : `Paquete privado: ${pack.title}. Se compara con las respuestas que trae el paquete.`,
     cards: course.exercises.map<CardData>((e) => ({ ...e, pid: progressId(pack.id, course.id, e.id), fields: e.fields ?? [], figure: pack.id === 'robolab' ? exerciseFigure(e.id) : undefined })),
   }))), [packs]);
+  // Mismo orden que la Academia: introducción, brazo 2R y el resto.
+  const all = [...own.slice(0, 1), { key: '2r', title: 'Brazo 2R', note: undefined, cards: twoR }, ...own.slice(1)];
+  const sections = all.some((s) => s.key === only) ? all.filter((s) => s.key === only) : all;
   return (
     <div className="page narrow">
       <header className="page-head">
         <h1>Evaluación</h1>
-        <p className="lede">Las respuestas de los retos de la app se calculan con el motor matemático, no se escriben a mano.</p>
+        <p className="lede">Preguntas y problemas por tema. Los resultados numéricos se calculan con el motor matemático, no se escriben a mano.</p>
       </header>
-      <Section title="Brazo 2R" cards={twoR} solvedIds={progress.exercisesSolved} mark={markSolved} />
+      <div className="chips scroll" role="group" aria-label="Tema">
+        <button aria-pressed={sections.length > 1} onClick={() => setOnly(null)}>Todos</button>
+        {all.map((s) => <button key={s.key} aria-pressed={only === s.key} onClick={() => setOnly(s.key)}>{s.title}</button>)}
+      </div>
       {sections.map((s) => (
         <Section key={s.key} title={s.title} note={s.note} cards={s.cards} solvedIds={progress.exercisesSolved} mark={markSolved} />
       ))}

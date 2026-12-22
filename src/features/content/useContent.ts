@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { usePersistentState } from '../../app/usePersistentState';
-import { buildManipulatorsPack } from './manipuladores';
+import { buildOwnPack } from './manipuladores';
 import { PACKS_KEY, sanitizePacks, type ContentPack } from './pack';
 
 let builtin: ContentPack | null = null;
-/** El curso propio se construye una vez (calcula las respuestas con el motor). */
+/** Los cursos propios se construyen una vez (calcula las respuestas con el motor). */
 export function builtinPack(): ContentPack {
-  return (builtin ??= buildManipulatorsPack());
+  return (builtin ??= buildOwnPack());
 }
 
 /** Paquetes importados, guardados solo en este dispositivo. */
