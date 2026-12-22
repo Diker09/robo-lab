@@ -1,10 +1,13 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
-// Ícono de la app: un Delta invertido estilizado. No usa las medidas de BRAD-4.
+// Ícono de la app: un GUS Simpson estilizado, con las proporciones del original. No usa las medidas de BRAD-4.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { forwardKinematics } from '/src/core/kinematics/gusSimpson.ts';
+import { GUS_SIMPSON } from '/src/core/robots/gusSimpson.ts';
 const q = new URLSearchParams(location.search);
+const Q = (k, d) => +(q.get(k) ?? d);
 const S = 1024, zoom = +(q.get('zoom') ?? 1), round = q.get('round') === '1';
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(S, S); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -13,7 +16,7 @@ const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
 scene.environmentIntensity = 0.42;
 const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-cam.position.set(0, 3.9, 8.6); cam.lookAt(0, 1.42, 0); cam.zoom = zoom; cam.updateProjectionMatrix();
+cam.position.set(0, Q('cy', 5.6), 8.6); cam.lookAt(0, Q('ly', 1.0), 0); cam.zoom = zoom * 0.88; cam.updateProjectionMatrix();
 const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
 const M = { base: mat('#2A0F6B', { roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.6 }), rim: mat('#00E5FF', { emissive: '#00B8FF', emissiveIntensity: 0.7 }), motor: mat('#F4F1FF'), arm: mat('#FFB800', { emissive: '#FF8A00', emissiveIntensity: 0.22 }),
   rod: mat('#00D5FF', { emissive: '#0090FF', emissiveIntensity: 0.35 }), joint: mat('#FFFFFF'), plate: mat('#FF3D00', { emissive: '#FF2A00', emissiveIntensity: 0.25 }), tip: mat('#FFE100', { emissive: '#FFC400', emissiveIntensity: 0.45 }) };
@@ -21,21 +24,39 @@ const add = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.rece
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const bar = (a, b, ra, m, rb = ra) => { const d = b.clone().sub(a); const o = add(new THREE.CylinderGeometry(rb, ra, d.length(), 40), m, a.clone().add(b).multiplyScalar(0.5)); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
 const ball = (p, s, m) => add(new THREE.SphereGeometry(s, 48, 32), m, p);
-// Cierre: mismos R, r, L, l en los tres brazos; altura por Pitágoras.
-const R = 0.95, rp = 0.5, L = 1.05, l = 1.85, th = THREE.MathUtils.degToRad(38), y0 = 0.42;
-const ex = R + L * Math.cos(th), ey = y0 + L * Math.sin(th), top = ey + Math.sqrt(l * l - (ex - rp) ** 2);
-add(new THREE.CylinderGeometry(1.28, 1.42, 0.3, 96), M.base, V(0, 0.12, 0));
-const rim = add(new THREE.TorusGeometry(1.29, 0.055, 20, 120), M.rim, V(0, 0.27, 0)); rim.rotation.x = Math.PI / 2;
-for (let i = 0; i < 3; i++) {
-  const a = (i * 2 * Math.PI) / 3 - Math.PI / 2 + 0.1, u = V(Math.cos(a), 0, Math.sin(a)), t = V(-Math.sin(a), 0, Math.cos(a));
-  const at = (rad, y, s = 0) => u.clone().multiplyScalar(rad).addScaledVector(t, s).setY(y);
-  bar(at(R, y0, -0.27), at(R, y0, 0.27), 0.28, M.motor); bar(at(R, y0, -0.31), at(R, y0, 0.31), 0.14, M.plate);
-  bar(at(R, y0), at(ex, ey), 0.22, M.arm, 0.165);
-  bar(at(ex, ey, -0.25), at(ex, ey, 0.25), 0.085, M.joint); bar(at(rp, top, -0.25), at(rp, top, 0.25), 0.07, M.joint);
-  for (const s of [-0.22, 0.22]) { bar(at(ex, ey, s), at(rp, top, s), 0.085, M.rod); ball(at(ex, ey, s), 0.145, M.joint); ball(at(rp, top, s), 0.13, M.joint); }
+// Las posiciones salen del motor del GUS Simpson. Z arriba (motor) → Y arriba (Three.js).
+const K = 9.2, p = GUS_SIMPSON, DZ = 0.3, D = 0.235;
+const f = forwardKinematics(p, [D, D, D]).pose;
+const TURN = Q('turn', 7) * Math.PI / 180;
+const T = (v) => V(v.x * K, v.z * K + DZ, -v.y * K).applyAxisAngle(V(0, 1, 0), TURN);
+const gear = (c, end, other, m, w) => {
+  const x = end.clone().sub(c).normalize(), l = other.clone().sub(c), y = l.clone().addScaledVector(x, -l.dot(x)).normalize();
+  const rg = l.length() / 2, s = new THREE.Shape(), n = 13, N = n * 16; s.moveTo(rg, -0.25 * rg);
+  for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, q = rg * (1 + 0.055 * Math.tanh(2.5 * Math.cos(2 * n * a))); s.lineTo(q * Math.cos(a), q * Math.sin(a)); }
+  s.lineTo(-rg, -0.25 * rg); s.closePath();
+  const o = add(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.03, bevelSegments: 4 }).translate(0, 0, -w / 2), m, c);
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+};
+const bed = new THREE.Shape(), B = f.arms.map((q) => T(q.base)), rb = p.s * K * 1.09;
+for (let i = 0; i < 3; i++) { const o = B[(i + 2) % 3], at = (q) => Math.atan2(-(q.z - o.z), q.x - o.x); let a0 = at(B[i]), d = at(B[(i + 1) % 3]) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
+  for (let k = 0; k <= 40; k++) { const a = a0 + d * k / 40; bed[i + k ? 'lineTo' : 'moveTo'](o.x + rb * Math.cos(a), -o.z + rb * Math.sin(a)); } }
+const slab = (depth, y, m) => { const o = add(new THREE.ExtrudeGeometry(bed, { depth, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.04, bevelSegments: 5 }), m, V(0, y, 0)); o.rotation.x = -Math.PI / 2; };
+slab(0.1, DZ - 0.62, M.base); slab(0.02, DZ - 0.5, M.rim); slab(0.12, DZ - 0.2, M.base);
+for (const q of f.arms) {
+  const n = T(q.axis).sub(T({ x: 0, y: 0, z: 0 })).normalize(), S = T(q.shoulder), G1 = T(q.gear1), G2 = T(q.gear2), H = T(q.hub), Bt = T(q.base), C = T(f.hub);
+  const across = (c, w, r0, m) => bar(c.clone().addScaledVector(n, -w), c.clone().addScaledVector(n, w), r0, m);
+  bar(Bt.clone().setY(DZ - 0.6), Bt.clone().setY(DZ + 0.12), 0.15, M.motor);
+  bar(Bt, S, 0.12, M.motor);
+  bar(S, G1, 0.17, M.arm, 0.2); bar(H, G2, 0.15, M.rod, 0.19);
+  gear(G1, S, G2, M.arm, 0.3); gear(G2, H, G1, M.rod, 0.3);
+  across(S, 0.23, 0.2, M.plate); across(S, 0.27, 0.1, M.joint); across(H, 0.21, 0.17, M.plate); across(H, 0.25, 0.085, M.joint);
+  across(G1, 0.21, 0.13, M.joint); across(G2, 0.21, 0.13, M.joint);
+  bar(H, C, 0.1, M.motor);
 }
-add(new THREE.CylinderGeometry(0.52, 0.46, 0.17, 72), M.plate, V(0, top + 0.02, 0));
-bar(V(0, top + 0.1, 0), V(0, top + 0.26, 0), 0.13, M.joint); ball(V(0, top + 0.42, 0), 0.27, M.tip);
+const hub = T(f.hub), tip = T(f.effector);
+bar(hub.clone().setY(hub.y - 0.16), hub.clone().setY(hub.y + 0.2), 0.24, M.plate); bar(hub, tip.clone().setY(tip.y + 0.2), 0.12, M.joint);
+const cone = add(new THREE.ConeGeometry(0.15, 0.26, 40), M.tip, tip.clone().setY(tip.y + 0.1)); cone.rotation.x = Math.PI;
+ball(tip, 0.085, M.tip);
 const key = new THREE.DirectionalLight('#FFFFFF', 2.1); key.position.set(3, 7, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5;
 Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 }); scene.add(key);
 const rimL = new THREE.PointLight('#FF2A95', 40); rimL.position.set(-3.5, 2.5, -2); scene.add(rimL);

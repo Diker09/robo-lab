@@ -4,7 +4,7 @@ const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const OUT = join(__dirname, '../../public/icons');
 // El maskable y el de iOS van a sangre (el sistema recorta); los demás llevan ya las esquinas redondeadas.
-const FILES = [['delta-192.png', 192, 1, 1], ['delta-512.png', 512, 1, 1], ['delta-maskable-512.png', 512, 0.8, 0], ['delta-apple-180.png', 180, 0.94, 0]];
+const FILES = [['gus-192.png', 192, 1, 1], ['gus-512.png', 512, 1, 1], ['gus-maskable-512.png', 512, 0.8, 0], ['gus-apple-180.png', 180, 0.94, 0]];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage();

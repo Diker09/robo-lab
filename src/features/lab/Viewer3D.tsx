@@ -17,7 +17,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mix } from '../../core/color';
 import type { Vec3 } from '../../core/math/vec3';
 import { currentPalette, stageColors } from '../appearance/palette';
-import { toThree, type LinkKind, type SceneJoint, type SceneModel } from './sceneModel';
+import { toThree, type LinkKind, type SceneGear, type SceneJoint, type SceneModel } from './sceneModel';
 
 /** Escena siempre sobre fondo oscuro en ambos temas. Fondo, eslabones y acento salen de la paleta en uso. */
 const SCENE = {
@@ -48,6 +48,22 @@ const GEO = {
   cube: new THREE.BoxGeometry(1, 1, 1),
   torus: new THREE.TorusGeometry(1, 0.15, 10, 32),
 };
+
+/** Medio engranaje de radio primitivo 1, en el plano XY con los dientes hacia +Y. Los dientes son solo dibujo. */
+const TEETH = 18;
+const gearGeometry = (() => {
+  const s = new THREE.Shape();
+  const N = TEETH * 12;
+  s.moveTo(1, -0.22);
+  for (let i = 0; i <= N; i++) {
+    const a = (Math.PI * i) / N;
+    const r = 1 + 0.035 * Math.cos(2 * TEETH * a);
+    s.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  s.lineTo(-1, -0.22);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+})();
 
 const v3 = (p: Vec3) => new THREE.Vector3(...toThree(p));
 const UP = new THREE.Vector3(0, 1, 0);
@@ -123,6 +139,31 @@ function Joint({ j, r }: { j: SceneJoint; r: number }) {
       <Bar from={along(j.at, j.axis, -h)} to={along(j.at, j.axis, h)} radius={R} color={SCENE.housing} shape="drum" />
       <Bar from={along(j.at, j.axis, -h * 1.22)} to={along(j.at, j.axis, h * 1.22)} radius={R * 0.68} color={SCENE.joint} shape="drum" />
     </>
+  );
+}
+
+function Gear({ g, width, color }: { g: SceneGear; width: number; color: string }) {
+  const [x, y] = [v3(g.dir), v3(g.side)];
+  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+  return (
+    <mesh geometry={gearGeometry} position={toThree(g.at)} quaternion={quat} scale={[g.radius, g.radius, width]} castShadow receiveShadow>
+      <meshStandardMaterial color={color} roughness={0.42} metalness={0.1} />
+    </mesh>
+  );
+}
+
+function Plate({ pts, thickness }: { pts: Vec3[]; thickness: number }) {
+  const key = pts.map((p) => `${p.x.toFixed(5)},${p.y.toFixed(5)}`).join(' ');
+  const geo = useMemo(
+    () => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, p.y))), { depth: 1, bevelEnabled: false }),
+    // El contorno solo cambia con las medidas, no al mover el robot.
+    [key],
+  );
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, pts[0].z - thickness, 0]} scale={[1, 1, thickness]} castShadow receiveShadow>
+      <meshStandardMaterial color={SCENE.housing} roughness={0.7} />
+    </mesh>
   );
 }
 
@@ -296,6 +337,8 @@ function Scene({ m, showWorkspace, showLabels }: { m: SceneModel; showWorkspace:
         <Bar key={i} from={l.from} to={l.to} radius={linkRadius[l.kind]} color={linkColor[l.kind]}
           shape={l.kind === 'link' || l.kind === 'link-accent' ? 'taper' : 'bar'} />
       ))}
+      {m.gears?.map((g, i) => <Gear key={i} g={g} width={r * 2.2} color={linkColor[g.kind]} />)}
+      {m.plate && <Plate pts={m.plate} thickness={r * 0.8} />}
       {m.joints.map((j, i) => (
         <group key={i}>
           {j.kind !== 'base' && <Joint j={j} r={r} />}

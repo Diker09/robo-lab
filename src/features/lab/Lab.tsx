@@ -4,10 +4,12 @@ import { Lab3R } from './Lab3R';
 import { LabCartesian } from './LabCartesian';
 import { LabDelta } from './LabDelta';
 import { LabEpson } from './LabEpson';
+import { LabGus } from './LabGus';
 import { LabScara } from './LabScara';
 
 export const LAB_ARCHES = [
   { id: 'serial-2r', label: '2R planar', lede: 'Mueve las articulaciones o toca un punto (vista 2D) para que el motor calcule la cinemática inversa.' },
+  { id: 'gus-simpson', label: 'GUS Simpson', lede: 'El delta invertido de Nicholas Seward, base de BRAD-4: tres brazos con codo de engranajes sostienen la boquilla desde la base.' },
   { id: 'delta-inverted', label: 'Delta invertido clásico', lede: 'Tres brazos con paralelogramos mueven desde el suelo una plataforma que no gira. BRAD-4 es distinto: se basa en el GUS Simpson.' },
   { id: 'serial-3r', label: '3R planar', lede: 'Tres eslabones en un plano: posición y orientación del efector, con dos ramas de solución.' },
   { id: 'scara', label: 'SCARA', lede: 'Dos giros horizontales, un eje vertical y el giro de la herramienta.' },
@@ -37,6 +39,7 @@ export function Lab({ initial }: { initial?: LabArch } = {}) {
         ))}
       </div>
       {arch === 'serial-2r' && <Lab2R />}
+      {arch === 'gus-simpson' && <LabGus />}
       {arch === 'delta-inverted' && <LabDelta />}
       {arch === 'serial-3r' && <Lab3R />}
       {arch === 'scara' && <LabScara />}

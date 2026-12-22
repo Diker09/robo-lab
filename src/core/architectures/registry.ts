@@ -90,6 +90,17 @@ export const ARCHITECTURES: readonly ArchitectureInfo[] = [
     summary: 'Robot paralelo colgado, rápido, para pick-and-place.',
   },
   {
+    id: 'gus-simpson',
+    name: 'GUS Simpson (delta invertido)',
+    family: 'parallel',
+    dof: 3,
+    status: 'available',
+    plannedVersion: '0.6.5',
+    model: 'Tres brazos de longitud variable con codo de engranajes; IK cerrada por brazo, FK por intersección de tres esferas, jacobiano 3×3',
+    summary: 'El diseño de Nicholas Seward en el que se basa BRAD-4, con sus medidas originales y editables. Solo usa articulaciones de giro, sin paralelogramos.',
+    engine: 'src/core/kinematics/gusSimpson.ts',
+  },
+  {
     id: 'delta-inverted',
     name: 'Delta invertido clásico',
     family: 'parallel',
@@ -97,7 +108,7 @@ export const ARCHITECTURES: readonly ArchitectureInfo[] = [
     status: 'available',
     plannedVersion: '0.6.4',
     model: 'Tres brazos rotativos a 120° con antebrazos en paralelogramo; IK cerrada por brazo, FK por intersección de tres esferas, jacobiano 3×3',
-    summary: 'El Delta de paralelogramos montado hacia arriba, con medidas editables. BRAD-4 es distinto: se basa en el GUS Simpson y su modelo está pendiente.',
+    summary: 'El Delta de paralelogramos montado hacia arriba, con medidas editables. BRAD-4 es distinto: se basa en el GUS Simpson.',
     engine: 'src/core/kinematics/deltaInverted.ts',
   },
   {

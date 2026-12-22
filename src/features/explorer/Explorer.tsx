@@ -31,7 +31,7 @@ export function Explorer({ go }: { go: (r: RouteId) => void }) {
       </div>
       <div className="arch-grid">
         {list.map((a) => (
-          <article key={a.id} className={`card arch ${a.id === 'delta-inverted' ? 'featured' : ''}`}>
+          <article key={a.id} className={`card arch ${a.id === 'gus-simpson' ? 'featured' : ''}`}>
             <ArchThumb id={a.id} name={a.name} />
             <div className="arch-top">
               <h2>{a.name}</h2>
@@ -48,7 +48,7 @@ export function Explorer({ go }: { go: (r: RouteId) => void }) {
                 Abrir en el laboratorio
               </button>
             )}
-            {a.id === 'delta-inverted' && <button className="btn ghost" onClick={() => go('mis-robots')}>Ver datos pendientes</button>}
+            {a.id === 'gus-simpson' && <button className="btn ghost" onClick={() => go('mis-robots')}>Ver datos pendientes</button>}
           </article>
         ))}
       </div>

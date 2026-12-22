@@ -49,10 +49,14 @@ con diferencias finitas y casos fuera de alcance.
   `features/lab/dimensions.tsx`, que valida con el `validateParams` de su motor. Si se cambian las del EPSON C3, la nota
   dice que ya no es el robot real; sus rangos de giro no se editan. Estas claves no entran todavía en el respaldo.
 - Delta invertido (0.6.4): `kinematics/deltaInverted.ts` supone tres brazos rotativos a 120° y antebrazos en
-  paralelogramo. Las medidas iniciales son de ejemplo. No es el modelo de BRAD-4, que según su autor se basa en el
-  GUS Simpson de Nicholas Seward (otros brazos, otro motor): `robots/brad4.ts` sigue en `pending`
-  hasta tener su esquema mecánico con su fuente.
-- Laboratorio: selector 2R · Delta invertido · 3R · SCARA · Cartesiano · EPSON C3 (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
+  paralelogramo. Las medidas iniciales son de ejemplo. No es el modelo de BRAD-4.
+- GUS Simpson (0.6.5): `kinematics/gusSimpson.ts`, el diseño de Nicholas Seward en el que se basa BRAD-4. Las
+  articulaciones son las tres longitudes hombro–cubo, que es lo que manda cada motor. Topología y cotas salen del repositorio
+  público ConceptFORGE (revisión cc9d8b2); la cabecera del motor dice qué sale de cada archivo y qué es deducción propia.
+  Ese repositorio es GPL: aquí solo hay hechos y cotas, con código propio. Las medidas del original están en
+  `robots/gusSimpson.ts`; las de BRAD-4 siguen en `pending` en `robots/brad4.ts`. Que el codo quede hacia arriba y hacia fuera y
+  que el hombro esté a la altura de la cama son supuestos del dibujo: no cambian la relación entre longitudes y posición.
+- Laboratorio: selector 2R · GUS Simpson · Delta invertido clásico · 3R · SCARA · Cartesiano · EPSON C3 (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
   mismos datos. Cada vista lleva su nota de qué modela y que no es una simulación física.
 
 ### Robustez de la vista 3D (0.3.1)
@@ -101,7 +105,7 @@ v0.2: IndexedDB, base `robolab`, almacén clave-valor `kv` (`app/storage.ts`, as
 - El selector de archivo no usa `accept`: en Android un `.json` descargado puede llegar como `application/octet-stream`.
 
 ## PWA y publicación
-- `public/manifest.webmanifest` e íconos en `public/icons/` (Delta invertido estilizado en 3D; se generan con
+- `public/manifest.webmanifest` e íconos en `public/icons/` (GUS Simpson estilizado en 3D; se generan con
   `scripts/icon/`, que necesita Playwright y no forma parte del build). Al cambiar el dibujo, cambiar también el nombre de
   los archivos: así los teléfonos con la app instalada detectan el ícono nuevo.
 - `src/pwa/serviceWorker.ts` genera `dist/sw.js` al construir (plugin en `vite.config.ts`): precaché de todo el

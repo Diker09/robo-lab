@@ -1,13 +1,16 @@
 /**
  * Miniatura de cada arquitectura. Las que tienen motor se dibujan proyectando su modelo de escena; las planificadas
- * son esquemas sin escala. El Delta invertido usa medidas de ejemplo, no las de BRAD-4.
+ * son esquemas sin escala. El Delta clásico usa medidas de ejemplo y el GUS
+ * Simpson, las del original; ninguna es de BRAD-4.
  */
 import type { ReactNode } from 'react';
 import { deg2rad } from '../../core/math/angles';
 import type { Joints6R } from '../../core/kinematics/serial6r';
+import { forwardKinematics as fkGus } from '../../core/kinematics/gusSimpson';
 import { forwardKinematics as fkDelta } from '../../core/kinematics/deltaInverted';
 import { EPSON_C3 } from '../../core/robots/epsonC3';
-import { model2R, model3R, model6R, modelCartesian, modelDelta, modelScara, type LinkKind, type SceneModel } from '../lab/sceneModel';
+import { GUS_SIMPSON } from '../../core/robots/gusSimpson';
+import { model2R, model3R, model6R, modelCartesian, modelDelta, modelGus, modelScara, type LinkKind, type SceneGear, type SceneModel } from '../lab/sceneModel';
 import { C, iso, Label, Line, Link, Path, Pivot, Dot, type Px } from './draw';
 
 const W = 320;
@@ -18,6 +21,11 @@ const MODELS: Partial<Record<string, () => SceneModel>> = {
   'serial-2r': () => model2R({ l1: 0.4, l2: 0.3 }, { q1: d(75), q2: d(60) }),
   'serial-3r': () => model3R({ l1: 0.4, l2: 0.3, l3: 0.15 }, { q1: d(130), q2: d(-60), q3: d(-50) }),
   'serial-6r': () => model6R(EPSON_C3, [60, -35, -5, 0, -50, 0].map(d) as Joints6R),
+  'gus-simpson': () => {
+    const f = fkGus(GUS_SIMPSON, [0.21, 0.24, 0.2]);
+    if (!f.ok) throw new Error('Postura de la miniatura no válida');
+    return modelGus(GUS_SIMPSON, f.pose);
+  },
   'delta-inverted': () => {
     const p = { R: 0.12, r: 0.05, L: 0.15, l: 0.3 };
     const f = fkDelta(p, [d(55), d(30), d(50)]);
@@ -31,12 +39,20 @@ const MODELS: Partial<Record<string, () => SceneModel>> = {
 const COLOR: Record<LinkKind, string> = { link: C.link, 'link-accent': C.accent, column: C.metal, frame: '#77747C', tool: C.metal, rod: C.accent };
 const WIDTH: Record<LinkKind, number> = { link: 10, 'link-accent': 8, column: 13, frame: 4, tool: 4, rod: 2.5 };
 
+/** Contorno liso del medio engranaje, sin dientes. */
+const gearOutline = (g: SceneGear) => Array.from({ length: 25 }, (_, i) => {
+  const [c, s] = [g.radius * Math.cos((i * Math.PI) / 24), g.radius * Math.sin((i * Math.PI) / 24)];
+  return iso({ x: g.at.x + c * g.dir.x + s * g.side.x, y: g.at.y + c * g.dir.y + s * g.side.y, z: g.at.z + c * g.dir.z + s * g.side.z });
+});
+
 function Engine({ m }: { m: SceneModel }) {
   // La ventana se ajusta a la figura dibujada (robot y, en los planos, su anillo de alcance).
   const ws = m.workspace;
   const circle = (r: number) => Array.from({ length: 49 }, (_, i) => iso({ x: r * Math.cos((i * Math.PI) / 24), y: r * Math.sin((i * Math.PI) / 24), z: 0 }));
   const rings = ws.kind === 'ring' ? [circle(ws.rMax), circle(ws.rMin)] : [];
-  const all = [...m.links.flatMap((l) => [iso(l.from), iso(l.to)]), ...rings.flat()];
+  const gears = (m.gears ?? []).map((g) => ({ pts: gearOutline(g), color: COLOR[g.kind] }));
+  const plate = (m.plate ?? []).map((p) => iso(p));
+  const all = [...plate, ...gears.flatMap((g) => g.pts), ...m.links.flatMap((l) => [iso(l.from), iso(l.to)]), ...rings.flat()];
   const [x0, x1] = [Math.min(...all.map((p) => p.x)), Math.max(...all.map((p) => p.x))];
   const [y0, y1] = [Math.min(...all.map((p) => p.y)), Math.max(...all.map((p) => p.y))];
   const k = Math.min((W - 60) / (x1 - x0), (H - 44) / (y1 - y0));
@@ -44,7 +60,9 @@ function Engine({ m }: { m: SceneModel }) {
   return (
     <>
       {rings.map((r, i) => <Path key={i} pts={r.map(px)} color={C.link} w={1.2} opacity={0.6} fill={i === 0 ? 'color-mix(in srgb,var(--yellow) 8%,transparent)' : C.bg} />)}
+      {plate.length > 0 && <Path pts={[...plate, plate[0]].map(px)} color={C.metal} w={1.5} fill={C.box} />}
       {m.links.map((l, i) => <Link key={i} a={px(iso(l.from))} b={px(iso(l.to))} color={COLOR[l.kind]} w={WIDTH[l.kind]} />)}
+      {gears.map((g, i) => <Path key={i} pts={[...g.pts, g.pts[0]].map(px)} color={C.ink} w={1} fill={g.color} />)}
       {m.joints.filter((j) => j.kind !== 'axial').map((j, i) => <Pivot key={i} at={px(iso(j.at))} r={5} />)}
       <Dot at={px(iso(m.effector))} r={4} />
     </>

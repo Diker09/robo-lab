@@ -75,7 +75,7 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <section className="card featured brad-strip">
         <div>
           <h2>{BRAD4.name}</h2>
-          <p>Tu proyecto de grado tiene prioridad. Se basa en el GUS Simpson y tendrá un modelo propio. Hoy le faltan
+          <p>Tu proyecto de grado tiene prioridad. Se basa en el GUS Simpson, que ya está en el laboratorio. De tu robot faltan
             {' '}{pendingCount(BRAD4)} datos.</p>
         </div>
         <button className="btn" onClick={() => go('mis-robots')}>Ver qué falta</button>
