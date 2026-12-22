@@ -62,7 +62,7 @@ export function Lab2R() {
           <button aria-pressed={view === '3d'} onClick={() => setView('3d')}>Vista 3D</button>
         </div>
         {view === '2d' ? (
-          <ArmView params={params} joints={joints} target={mode === 'ik' ? target : null} targetReachable={reach}
+          <ArmView params={params} joints={joints} target={mode === 'ik' ? target : null} targetReachable={reach} showAngles
             onPick={mode === 'ik' ? (p) => solve(p, branch) : undefined}
             label={`Brazo 2R con q1 ${f1(q1)} grados y q2 ${f1(q2)} grados`} />
         ) : (

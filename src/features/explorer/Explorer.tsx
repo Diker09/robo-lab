@@ -3,6 +3,7 @@ import type { RouteId } from '../../app/routes';
 import { storage } from '../../app/storage';
 import { ARCHITECTURES, type ArchitectureFamily } from '../../core/architectures/registry';
 import { LAB_ARCH_KEY, sanitizeLabArch } from '../lab/Lab';
+import { ArchThumb } from '../figures/ArchThumb';
 import { StatusBadge } from '../../ui/Badge';
 
 const FAMILIES: { id: ArchitectureFamily | 'all'; label: string }[] = [
@@ -31,6 +32,7 @@ export function Explorer({ go }: { go: (r: RouteId) => void }) {
       <div className="arch-grid">
         {list.map((a) => (
           <article key={a.id} className={`card arch ${a.id === 'delta-inverted' ? 'featured' : ''}`}>
+            <ArchThumb id={a.id} name={a.name} />
             <div className="arch-top">
               <h2>{a.name}</h2>
               <StatusBadge status={a.status} />

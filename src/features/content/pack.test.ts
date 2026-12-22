@@ -64,6 +64,20 @@ describe('paquetes de contenido', () => {
     expect(() => validatePack(bad5)).toThrow(/type/);
   });
 
+  it('acepta imágenes incrustadas y rechaza direcciones externas, SVG e imágenes sin descripción', () => {
+    const withImage = (img: object) => {
+      const p = structuredClone(minimal());
+      p.courses[0].exercises[0] = { ...p.courses[0].exercises[0], data: [{ type: 'image', ...img }] } as never;
+      return () => validatePack(p);
+    };
+    const src = 'data:image/png;base64,iVBORw0KGgo=';
+    expect(withImage({ src, alt: 'Brazo', caption: 'Fig. 1' })().courses[0].exercises[0].data)
+      .toEqual([{ type: 'image', src, alt: 'Brazo', caption: 'Fig. 1' }]);
+    expect(withImage({ src: 'https://ejemplo.com/a.png', alt: 'x' })).toThrow(/src/);
+    expect(withImage({ src: 'data:image/svg+xml;base64,PHN2Zz4=', alt: 'x' })).toThrow(/src/);
+    expect(withImage({ src, alt: ' ' })).toThrow(/alt/);
+  });
+
   it('rechaza archivos demasiado grandes sin leerlos', () => {
     const r = parsePack('x'.repeat(4 * 1024 * 1024 + 1));
     expect(r.ok).toBe(false);

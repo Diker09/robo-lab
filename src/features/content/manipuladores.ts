@@ -19,6 +19,7 @@ import {
 } from '../../core/math/homogeneous';
 import { EPSON_C3 } from '../../core/robots/epsonC3';
 import { cubicAt, cubicCoefficients, quinticPeakVelocity } from '../../core/trajectory/polynomial';
+import { EX } from './exerciseData';
 import { PACK_FORMAT, PACK_VERSION, type ContentPack, type PackCourse, type PackExercise, type PackField } from './pack';
 
 const mm = (m: number) => m * 1000;
@@ -39,11 +40,11 @@ const REF = {
 // ---------------------------------------------------------------- ejercicios (valores del motor)
 
 function transformExercises(): PackExercise[] {
-  const tAB = fromRotationPosition(rotZ(deg2rad(30)), { x: 1, y: 0.5, z: 0 });
-  const pA = transformPoint(tAB, { x: 0.3, y: 0.1, z: 0.2 });
-  const tAC = fromRotationPosition(rotX(deg2rad(90)), { x: 0, y: 1, z: 2 });
-  const pC = transformPoint(invert4(tAC), { x: 1, y: 1, z: 1 });
-  const ang = rad2deg(rotationAngle(mul3(rotZ(deg2rad(90)), rotX(deg2rad(90)))));
+  const tAB = fromRotationPosition(rotZ(deg2rad(EX.tr1.yaw)), EX.tr1.origin);
+  const pA = transformPoint(tAB, EX.tr1.p);
+  const tAC = fromRotationPosition(rotX(deg2rad(EX.tr2.roll)), EX.tr2.origin);
+  const pC = transformPoint(invert4(tAC), EX.tr2.p);
+  const ang = rad2deg(rotationAngle(mul3(rotZ(deg2rad(EX.tr3.yaw)), rotX(deg2rad(EX.tr3.roll)))));
   return [
     {
       id: 'tr-1',
@@ -73,12 +74,12 @@ function transformExercises(): PackExercise[] {
 }
 
 function dhExercises(): PackExercise[] {
-  const row = { theta: deg2rad(30), d: 0.2, a: 0.5, alpha: deg2rad(90) };
+  const row = { ...EX.dh1, theta: deg2rad(EX.dh1.theta), alpha: deg2rad(EX.dh1.alpha) };
   const o = positionOf(dhMatrix(row));
-  const p2r: Serial2RParams = { l1: 0.4, l2: 0.3 };
+  const p2r: Serial2RParams = EX.arm2r;
   const T = mul4(
-    dhMatrix({ theta: deg2rad(30), d: 0, a: p2r.l1, alpha: 0 }),
-    dhMatrix({ theta: deg2rad(60), d: 0, a: p2r.l2, alpha: 0 }),
+    dhMatrix({ theta: deg2rad(EX.arm2r.q1), d: 0, a: p2r.l1, alpha: 0 }),
+    dhMatrix({ theta: deg2rad(EX.arm2r.q2), d: 0, a: p2r.l2, alpha: 0 }),
   );
   const phi = rad2deg(Math.atan2(T[1][0], T[0][0]));
   const zero = fk6(EPSON_C3, [0, 0, 0, 0, 0, 0]);
@@ -111,10 +112,10 @@ function dhExercises(): PackExercise[] {
 }
 
 function directExercises(): PackExercise[] {
-  const deg = (...q: number[]) => q.map(deg2rad) as Joints6R;
-  const a = fk6(EPSON_C3, deg(0, 0, 0, 0, 0, 0), 0.1).tip;
-  const b = fk6(EPSON_C3, deg(90, 0, 0, 0, 0, 0)).tip;
-  const c = fk6(EPSON_C3, deg(0, -45, 30, 0, 45, 0)).tip;
+  const deg = (q: readonly number[]) => q.map(deg2rad) as Joints6R;
+  const a = fk6(EPSON_C3, deg([0, 0, 0, 0, 0, 0]), EX.fk1.tool).tip;
+  const b = fk6(EPSON_C3, deg(EX.fk2.q)).tip;
+  const c = fk6(EPSON_C3, deg(EX.fk3.q)).tip;
   return [
     {
       id: 'fk6-1',
@@ -143,8 +144,8 @@ function directExercises(): PackExercise[] {
 }
 
 function inverseExercises(): PackExercise[] {
-  const R = toolOrientation(EPSON_C3, 0, deg2rad(90), 0);
-  const pos = { x: 0.35, y: 0.15, z: 0.2 };
+  const R = toolOrientation(EPSON_C3, deg2rad(EX.ik.heading), deg2rad(EX.ik.tilt), deg2rad(EX.ik.roll));
+  const pos = EX.ik.pos;
   const pw = wristCenter(EPSON_C3, R, pos);
   const sols = ik6(EPSON_C3, R, pos);
   const fu = sols.find((s) => s.status === 'ok' && s.config.shoulder === 'front' && s.config.elbow === 'up');
@@ -179,12 +180,12 @@ function inverseExercises(): PackExercise[] {
 }
 
 function jacobianExercises(): PackExercise[] {
-  const p: Serial2RParams = { l1: 0.4, l2: 0.3 };
-  const q = { q1: deg2rad(30), q2: deg2rad(60) };
+  const p: Serial2RParams = EX.arm2r;
+  const q = { q1: deg2rad(EX.arm2r.q1), q2: deg2rad(EX.arm2r.q2) };
   const J = jacobian2r(p, q);
-  const qd = [0.5, -0.2];
+  const { qd } = EX.jac1;
   const v = [J[0][0] * qd[0] + J[0][1] * qd[1], J[1][0] * qd[0] + J[1][1] * qd[1]];
-  const F = [0, 10];
+  const { F } = EX.jac2;
   const tau = [J[0][0] * F[0] + J[1][0] * F[1], J[0][1] * F[0] + J[1][1] * F[1]];
   const det = jacobianDeterminant(p, q);
   const arm = `Un brazo 2R con $l_1 = ${p.l1}$ m y $l_2 = ${p.l2}$ m está en $q_1 = 30°$, $q_2 = 60°$.`;
@@ -195,7 +196,7 @@ function jacobianExercises(): PackExercise[] {
       ref: REF.jacobiano,
       statement: `${arm} Las articulaciones giran a $\\dot q_1 = 0.5$ rad/s y $\\dot q_2 = -0.2$ rad/s. ¿Qué velocidad tiene el efector?`,
       hint: '\\dot{p} = J(q)\\,\\dot q',
-      fields: [f('vx', 'vₓ', 'm/s', v[0], 0.002), f('vy', 'v_y', 'm/s', v[1], 0.002)],
+      fields: [f('vx', '$v_x$', 'm/s', v[0], 0.002), f('vy', '$v_y$', 'm/s', v[1], 0.002)],
     },
     {
       id: 'jac-2',
@@ -217,10 +218,10 @@ function jacobianExercises(): PackExercise[] {
 }
 
 function dynamicsExercises(): PackExercise[] {
-  const bar = { m: 2, l: 0.5 };
+  const bar = EX.din;
   const t0 = gravityTorque(bar, 0);
-  const t1 = torque({ ...bar, payload: 1 }, deg2rad(30), 3);
-  const tauMax = 12;
+  const t1 = torque({ ...bar, payload: EX.din2.payload }, deg2rad(EX.din2.q), EX.din2.qdd);
+  const { tauMax } = EX.din3;
   const maxPayload = (tauMax - t0) / (G * bar.l);
   return [
     {
@@ -250,9 +251,10 @@ function dynamicsExercises(): PackExercise[] {
 }
 
 function trajectoryExercises(): PackExercise[] {
-  const [, , a2, a3] = cubicCoefficients(20, 75, 4);
-  const s = cubicAt(20, 75, 4, 1);
-  const vq = quinticPeakVelocity(0, 60, 3);
+  const j = EX.tray1;
+  const [, , a2, a3] = cubicCoefficients(j.q0, j.qf, j.tf);
+  const s = cubicAt(j.q0, j.qf, j.tf, j.t);
+  const vq = quinticPeakVelocity(EX.tray3.q0, EX.tray3.qf, EX.tray3.tf);
   return [
     {
       id: 'tray-1',
@@ -282,8 +284,8 @@ function trajectoryExercises(): PackExercise[] {
 
 function controlExercises(): PackExercise[] {
   const g = pdGains({ J: 0.5, b: 0.1 }, 10, 1);
-  const cl = closedLoop({ J: 0.2, b: 0 }, 20, 1);
-  const jr = reflectedInertia(0.002, 0.5, 50);
+  const cl = closedLoop(EX.ctl2, EX.ctl2.kp, EX.ctl2.kd);
+  const jr = reflectedInertia(EX.ctl3.jm, EX.ctl3.jl, EX.ctl3.N);
   return [
     {
       id: 'ctl-1',

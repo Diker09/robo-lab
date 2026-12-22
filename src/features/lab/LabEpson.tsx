@@ -68,7 +68,7 @@ export function LabEpson() {
         <ModelNote>
           Visualización cinemática en 3D del {EPSON_C3_INFO.name} con sus medidas y rangos reales ({EPSON_C3_INFO.source}).
           No es una simulación física: no incluye masas, torques ni choques del brazo con él mismo o con la mesa. Los
-          eslabones se dibujan como barras entre los ejes, no con la forma de las carcasas.
+          eslabones se dibujan como barras entre los ejes; la base y las articulaciones son genéricas, no las carcasas reales.
         </ModelNote>
       </section>
       <section className="lab-panel">

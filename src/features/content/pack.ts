@@ -24,6 +24,7 @@
  *
  *   Bloque: { "type": "p" | "note" | "pre", "text" }  ·  { "type": "math", "tex" }
  *           { "type": "list", "items": [texto] }  ·  { "type": "table", "head"?: [texto], "rows": [[texto]] }
+ *           { "type": "image", "src": "data:image/png;base64,…", "alt", "caption"? }  (PNG, JPEG o WebP incrustado)
  *   Campo:  { "key", "label", "unit", "expected", "tolerance" }
  *
  * En los textos, lo que va entre $…$ se dibuja como fórmula (KaTeX); el resto es texto plano.
@@ -44,6 +45,7 @@ export const MAX_BLOCKS = 200;
 export const MAX_FIELDS = 12;
 export const MAX_TEXT = 8000;
 export const MAX_TITLE = 160;
+export const MAX_IMAGE_CHARS = 1_500_000;
 
 export type Block =
   | { type: 'p'; text: string }
@@ -51,7 +53,8 @@ export type Block =
   | { type: 'math'; tex: string }
   | { type: 'pre'; text: string }
   | { type: 'list'; items: string[] }
-  | { type: 'table'; head?: string[]; rows: string[][] };
+  | { type: 'table'; head?: string[]; rows: string[][] }
+  | { type: 'image'; src: string; alt: string; caption?: string };
 
 export interface PackField {
   key: string;
@@ -102,6 +105,8 @@ export interface ContentPack {
 // ---------------------------------------------------------------- validación
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+
+const IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 class PackError extends Error {}
 
@@ -173,8 +178,19 @@ function block(v: unknown, path: string): Block {
       if (b.head !== undefined) t.head = row(b.head, `${path}.head`);
       return t;
     }
+    case 'image': {
+      // Solo imágenes incrustadas: sin direcciones externas (la app funciona sin conexión) ni SVG.
+      const src = str(b.src, `${path}.src`, MAX_IMAGE_CHARS);
+      if (!IMAGE.test(src)) fail(`${path}.src`, 'debe ser una imagen PNG, JPEG o WebP incrustada (data:image/…;base64,…)');
+      const alt = str(b.alt, `${path}.alt`, 600);
+      if (!alt.trim()) fail(`${path}.alt`, 'describe la imagen con texto');
+      const im: Block = { type: 'image', src, alt };
+      const caption = optStr(b.caption, `${path}.caption`, 600);
+      if (caption !== undefined) im.caption = caption;
+      return im;
+    }
     default:
-      return fail(`${path}.type`, 'debe ser p, note, math, pre, list o table');
+      return fail(`${path}.type`, 'debe ser p, note, math, pre, list, table o image');
   }
 }
 

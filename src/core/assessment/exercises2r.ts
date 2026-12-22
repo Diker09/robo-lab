@@ -22,13 +22,15 @@ export interface Exercise {
   fields: NumericField[];
 }
 
-const P: Serial2RParams = { l1: 0.4, l2: 0.3 };
+/** Datos de partida; las figuras de los retos dibujan estos mismos valores. */
+export const EXERCISE_2R = { params: { l1: 0.4, l2: 0.3 }, q1: 30, q2: 60, target: { x: 0.5, y: 0.2 } } as const;
+const P: Serial2RParams = EXERCISE_2R.params;
 
 export function buildExercises(): Exercise[] {
-  const q = { q1: deg2rad(30), q2: deg2rad(60) };
+  const q = { q1: deg2rad(EXERCISE_2R.q1), q2: deg2rad(EXERCISE_2R.q2) };
   const fk = forwardKinematics(P, q).effector;
   const ws = workspaceRadii(P);
-  const target = { x: 0.5, y: 0.2 };
+  const { target } = EXERCISE_2R;
   const ik = inverseKinematics(P, target, 'elbow-down');
   if (!ik.ok) throw new Error('Ejercicio 3 mal planteado: objetivo inalcanzable');
   return [
@@ -56,7 +58,7 @@ export function buildExercises(): Exercise[] {
       id: 'ik-1',
       title: 'Cinemática inversa',
       statement: `Mismo brazo. Lleva el efector a (x, y) = (${target.x}, ${target.y}) m con la rama codo abajo (sin q₂ ≥ 0). Da q₁ y q₂ en grados.`,
-      hint: 'c_2 = \\frac{x^2+y^2-l_1^2-l_2^2}{2 l_1 l_2},\; q_2 = \\operatorname{atan2}(\\sqrt{1-c_2^2},\\,c_2),\; q_1 = \\operatorname{atan2}(y,x) - \\operatorname{atan2}(l_2 s_2,\\, l_1 + l_2 c_2)',
+      hint: 'c_2 = \\frac{x^2+y^2-l_1^2-l_2^2}{2 l_1 l_2},\\; q_2 = \\operatorname{atan2}(\\sqrt{1-c_2^2},\\,c_2),\\; q_1 = \\operatorname{atan2}(y,x) - \\operatorname{atan2}(l_2 s_2,\\, l_1 + l_2 c_2)',
       fields: [
         { key: 'q1', label: 'q₁', unit: '°', expected: rad2deg(ik.joints.q1), tolerance: 0.5 },
         { key: 'q2', label: 'q₂', unit: '°', expected: rad2deg(ik.joints.q2), tolerance: 0.5 },

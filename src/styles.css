@@ -91,8 +91,9 @@ button{font:inherit;color:inherit}
 .stats div:first-child{border-top-color:var(--acc)}
 .stats b{display:block;font-size:24px}.stats span{font-size:13px;color:var(--muted)}
 
-.modules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin-bottom:16px}
-.module{text-align:left;cursor:pointer;margin:0;transition:border-color .15s}
+.module-icon{color:var(--pri);margin-bottom:8px;line-height:0}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-bottom:16px}
+.module{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;cursor:pointer;margin:0;transition:border-color .15s}
 .module{transition:border-color .15s,transform .15s}
 .module:hover{border-color:var(--pri);transform:translateY(-2px)}
 .module p{color:var(--muted);font-size:15px;margin:0}
@@ -106,6 +107,8 @@ button{font:inherit;color:inherit}
 .arm-view .grid line{stroke:#2C2B2F}
 .arm-view .axis line{stroke:#5A585E}
 .arm-view .workspace{fill:rgb(243 207 31/.08);stroke:rgb(243 207 31/.45)}
+.arm-view .angles{fill:none;stroke:#F5EFD6}
+.arm-view .angles line{stroke:#8E8A80;stroke-dasharray:.02 .015}
 .arm-view .link{stroke:var(--yellow);stroke-linecap:round;fill:none}
 .arm-view .link2{stroke:var(--pink)}
 .arm-view .base{fill:#6E6A62}
@@ -121,6 +124,13 @@ button{font:inherit;color:inherit}
 .lab-canvas{padding:10px}
 .viewer3d{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--black);touch-action:none}
 .viewer3d canvas{display:block}
+.viewer3d-canvas{position:absolute;inset:0}
+.viewer3d-bar{position:absolute;top:8px;right:8px;display:flex;gap:2px;background:rgb(22 21 23/.78);border:1px solid #3A383D;border-radius:10px;padding:2px}
+.viewer3d-toggles{right:auto;left:8px}
+.viewer3d-bar button{min-height:36px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--dark-ink);font-size:13px;font-weight:500;cursor:pointer}
+.viewer3d-bar button:hover{background:#2A292D}
+.viewer3d-bar button[aria-pressed=true]{color:var(--yellow);box-shadow:inset 0 -2px 0 var(--pink)}
+.viewer3d-bar button[aria-pressed=false]{color:var(--dark-muted)}
 .viewer3d-msg{display:grid;place-items:center;padding:24px;text-align:center;color:var(--dark-muted)}
 .viewer3d-lost{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:rgb(22 21 23/.88);color:var(--dark-ink)}
 .viewer3d-lost .btn{background:var(--pink);border-color:var(--pink);color:var(--black)}
@@ -146,6 +156,27 @@ input[type=range]:active{accent-color:var(--acc)}
 .field.correct input{border-color:var(--ok);background:var(--ok-soft)}
 .field.wrong input,.field.invalid input{border-color:var(--acc);background:var(--acc-soft)}
 .field em{font-style:normal;color:var(--acc-text);font-size:13px;font-weight:600}
+
+/* El robot sigue a la vista mientras se mueven los controles. */
+@media(min-width:1000px) and (min-height:760px){.lab-canvas{position:sticky;top:20px;align-self:start}}
+@media(max-width:999px){
+  .lab{display:block}
+  .lab-canvas{display:contents}
+  .lab-canvas .note{margin:10px 0 16px}
+}
+@media(max-width:999px) and (min-height:620px){
+  .lab .viewer3d,.lab .arm-view{position:sticky;top:8px;z-index:4;aspect-ratio:auto;height:min(38vh,100vw);box-shadow:0 0 0 8px var(--bg)}
+}
+
+@media(max-width:520px){.viewer3d-hint{display:none}.viewer3d-toggles{top:auto;bottom:8px}}
+
+/* figuras */
+.fig{margin:0 0 14px;background:var(--black);border-radius:10px;padding:10px;color:var(--dark-muted)}
+.figure-svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.figure-svg text,.arch-thumb text{font-family:var(--sans);paint-order:stroke;stroke:#161517;stroke-width:4px;stroke-linejoin:round}
+.fig figcaption{font-size:13px;text-align:center;padding-top:8px}
+.pack-image img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:6px;background:#fff}
+.arch-thumb{display:block;width:100%;height:auto;background:var(--black);border-radius:10px;margin-bottom:6px}
 
 /* academy */
 .lesson-list{list-style:none;padding:0;margin:8px 0 0}

@@ -4,12 +4,15 @@ import { Tex } from '../../ui/Tex';
 import { Blocks, RichText } from '../content/RichText';
 import { progressId, type Block } from '../content/pack';
 import { useAllPacks } from '../content/useContent';
+import { exerciseFigure } from '../figures/exerciseFigures';
 import { useProgress } from '../progress';
 
 interface CardData {
   pid: string;
   title: string;
   statement: string;
+  /** Figura propia (solo los ejercicios de la app; los paquetes traen las suyas en `data`). */
+  figure?: ReactNode;
   data?: Block[];
   ref?: string;
   hint?: string;
@@ -46,12 +49,13 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
       <div className="arch-top"><h2>{ex.title}</h2>{(solved || allOk) && <span className="badge badge-available">Resuelto</span>}</div>
       {ex.ref && <p className="small ex-ref">Para ampliar: {ex.ref}</p>}
       <p><RichText text={ex.statement} /></p>
+      {ex.figure && <figure className="fig">{ex.figure}</figure>}
       {ex.data && <Blocks blocks={ex.data} />}
       {numeric && (
         <div className="ex-fields">
           {ex.fields.map((f) => (
             <label key={f.key} className={`field ${verdicts?.[f.key] ?? ''}`}>
-              <span>{f.label}{f.unit ? ` (${f.unit})` : ''}</span>
+              <span><RichText text={f.label} />{f.unit ? ` (${f.unit})` : ''}</span>
               <input inputMode="decimal" value={vals[f.key] ?? ''} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
               {verdicts?.[f.key] === 'wrong' && <em>Revisa este valor</em>}
               {verdicts?.[f.key] === 'invalid' && <em>Escribe un número</em>}
@@ -69,7 +73,7 @@ function ExerciseCard({ ex, solved, onSolved }: { ex: CardData; solved: boolean;
       </div>
       {hint && ex.hint && <Tex block math={ex.hint} />}
       {revealNumbers && (
-        <p className="small">Solución: {ex.fields.map((f) => `${f.label} = ${fmt(f.expected, f.tolerance)}${f.unit ? ` ${f.unit}` : ''} (± ${fmt(f.tolerance, f.tolerance)})`).join(' · ')}.</p>
+        <p className="small">Solución: <RichText text={ex.fields.map((f) => `${f.label} = ${fmt(f.expected, f.tolerance)}${f.unit ? ` ${f.unit}` : ''} (± ${fmt(f.tolerance, f.tolerance)})`).join(' · ')} />.</p>
       )}
       {showSolution && ex.solution && <div className="lesson"><Blocks blocks={ex.solution} /></div>}
     </article>
@@ -100,16 +104,16 @@ function Section({ title, note, cards, solvedIds, mark }: {
 }
 
 export function Evaluation() {
-  const twoR = useMemo<CardData[]>(() => buildExercises().map((e) => ({ ...e, pid: e.id })), []);
+  const twoR = useMemo<CardData[]>(() => buildExercises().map((e) => ({ ...e, pid: e.id, figure: exerciseFigure(e.id) })), []);
   const { packs } = useAllPacks();
   const [progress, mark] = useProgress();
   const markSolved = (id: string) => mark('exercisesSolved', id);
-  const sections = packs.flatMap((pack) => pack.courses.filter((c) => c.exercises.length).map((course) => ({
+  const sections = useMemo(() => packs.flatMap((pack) => pack.courses.filter((c) => c.exercises.length).map((course) => ({
     key: `${pack.id}/${course.id}`,
     title: course.title,
     note: pack.id === 'robolab' ? undefined : `Paquete privado: ${pack.title}. Se compara con las respuestas que trae el paquete.`,
-    cards: course.exercises.map<CardData>((e) => ({ ...e, pid: progressId(pack.id, course.id, e.id), fields: e.fields ?? [] })),
-  })));
+    cards: course.exercises.map<CardData>((e) => ({ ...e, pid: progressId(pack.id, course.id, e.id), fields: e.fields ?? [], figure: pack.id === 'robolab' ? exerciseFigure(e.id) : undefined })),
+  }))), [packs]);
   return (
     <div className="page narrow">
       <header className="page-head">

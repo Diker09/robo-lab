@@ -51,13 +51,16 @@ importar el mismo archivo. Importar un paquete con el mismo `id` lo sustituye. E
 }
 ```
 
-Bloques (`blocks` y `solution`):
+Bloques (`blocks`, `data` y `solution`):
 
 - `{ "type": "p", "text": "…" }` párrafo; `{ "type": "note", "text": "…" }` nota destacada.
 - `{ "type": "math", "tex": "…" }` fórmula en bloque (LaTeX, KaTeX).
 - `{ "type": "pre", "text": "…" }` texto con espacios fijos, tal cual (sin fórmulas), para matrices copiadas de un PDF.
 - `{ "type": "list", "items": ["…"] }`.
 - `{ "type": "table", "head": ["…"], "rows": [["…"]] }`.
+- `{ "type": "image", "src": "data:image/png;base64,…", "alt": "…", "caption": "…" }` figura incrustada (PNG, JPEG o
+  WebP, hasta 1,5 millones de caracteres). `alt` es obligatorio y `caption` opcional. No se admiten direcciones web ni SVG.
+  En un ejercicio va en `data`, para que se vea con el enunciado.
 
 En cualquier texto, lo que va entre `$…$` se dibuja como fórmula; `\$` es un signo de dólar. El texto nunca se
 interpreta como HTML.

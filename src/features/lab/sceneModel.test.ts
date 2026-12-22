@@ -47,6 +47,23 @@ describe('modelo de escena 3D', () => {
     expect(m.workspace).toEqual({ kind: 'none' });
   });
 
+  it('Epson C3: los ejes dibujados son los que usa el jacobiano y los rotacionales son perpendiculares a su eslabón', () => {
+    const q = [0.4, -0.8, -0.35, 0.2, -0.4, 0.1] as s6r.Joints6R;
+    const J = s6r.jacobian(EPSON_C3, q);
+    const m = model6R(EPSON_C3, q);
+    expect(m.joints).toHaveLength(6);
+    m.joints.forEach((j, i) => {
+      expect(j.axis.x).toBeCloseTo(J[3][i], 12);
+      expect(j.axis.y).toBeCloseTo(J[4][i], 12);
+      expect(j.axis.z).toBeCloseTo(J[5][i], 12);
+    });
+    const arm = m.links[2];
+    const d = [arm.to.x - arm.from.x, arm.to.y - arm.from.y, arm.to.z - arm.from.z];
+    expect(d[0] * m.joints[1].axis.x + d[1] * m.joints[1].axis.y + d[2] * m.joints[1].axis.z).toBeCloseTo(0, 12);
+    // Alargar la herramienta no cambia la escala de la escena.
+    expect(model6R(EPSON_C3, q, 0.15).extent).toBe(m.extent);
+  });
+
   it('SCARA: la punta y los ejes coinciden con la FK', () => {
     const p = { l1: 0.4, l2: 0.3, h: 0.5, dMin: 0, dMax: 0.2 };
     const q = { q1: 0.5, q2: 1.2, d3: 0.12, q4: -0.4 };
