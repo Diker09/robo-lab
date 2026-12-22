@@ -15,10 +15,17 @@ import { column, positionOf } from '../../core/math/homogeneous';
 import type { Vec3 } from '../../core/math/vec3';
 
 export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool';
-export type JointKind = 'revolute' | 'prismatic' | 'base';
+/** 'axial': giro alrededor del propio eslabón (J4 y J6 de un 6R); se dibuja como un anillo. */
+export type JointKind = 'revolute' | 'prismatic' | 'base' | 'axial';
 
 export interface SceneLink { from: Vec3; to: Vec3; kind: LinkKind }
-export interface SceneJoint { at: Vec3; kind: JointKind }
+export interface SceneJoint {
+  at: Vec3;
+  kind: JointKind;
+  /** Eje de giro o de deslizamiento (unitario), según el motor. */
+  axis: Vec3;
+  label?: string;
+}
 
 export type SceneWorkspace =
   | { kind: 'ring'; rMin: number; rMax: number; z: number }
@@ -37,11 +44,20 @@ export interface SceneModel {
   toolAxis?: Vec3;
   target?: { at: Vec3; ok: boolean };
   workspace: SceneWorkspace;
-  /** Tamaño característico de la escena, para la cámara, la cuadrícula y el grosor de los eslabones. */
+  /** Tamaño característico de la escena, para la cuadrícula y el grosor de los eslabones. */
   extent: number;
+  /** Esfera que encuadra la cámara (solo dibujo). */
+  frame: { center: Vec3; radius: number };
+  /** Altura a la que se dibuja el suelo. En los brazos planos va algo por debajo de z = 0 para no cortar los eslabones. */
+  floor: number;
 }
 
 const p3 = (x: number, y: number, z = 0): Vec3 => ({ x, y, z });
+const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => p3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+const X = p3(1, 0, 0);
+const Y = p3(0, 1, 0);
+const Z = p3(0, 0, 1);
+const planar = (rMax: number) => ({ extent: rMax, frame: { center: p3(0, 0, 0), radius: rMax * 0.98 }, floor: -0.07 * rMax });
 
 /** Z arriba (motor) → Y arriba (Three.js): (x, y, z) ↦ (x, z, −y). Es una rotación propia (det = +1). */
 export function toThree(v: Vec3): [number, number, number] {
@@ -56,11 +72,11 @@ export function model2R(p: s2r.Serial2RParams, q: s2r.Joints2R, target?: { x: nu
   const eff = p3(f.effector.x, f.effector.y);
   return {
     links: [{ from: base, to: elbow, kind: 'link' }, { from: elbow, to: eff, kind: 'link-accent' }],
-    joints: [{ at: base, kind: 'base' }, { at: elbow, kind: 'revolute' }],
+    joints: [{ at: base, kind: 'base', axis: Z, label: 'q₁' }, { at: elbow, kind: 'revolute', axis: Z, label: 'q₂' }],
     effector: eff,
     target: target ? { at: p3(target.x, target.y), ok: target.ok } : undefined,
     workspace: { kind: 'ring', rMin: ws.rMin, rMax: ws.rMax, z: 0 },
-    extent: ws.rMax,
+    ...planar(ws.rMax),
   };
 }
 
@@ -77,12 +93,16 @@ export function model3R(p: s3r.Serial3RParams, q: s3r.Joints3R, target?: { x: nu
       { from: j2, to: j3, kind: 'link' },
       { from: j3, to: eff, kind: 'link-accent' },
     ],
-    joints: [{ at: base, kind: 'base' }, { at: j2, kind: 'revolute' }, { at: j3, kind: 'revolute' }],
+    joints: [
+      { at: base, kind: 'base', axis: Z, label: 'q₁' },
+      { at: j2, kind: 'revolute', axis: Z, label: 'q₂' },
+      { at: j3, kind: 'revolute', axis: Z, label: 'q₃' },
+    ],
     effector: eff,
     toolAngle: f.phi,
     target: target ? { at: p3(target.x, target.y), ok: target.ok } : undefined,
     workspace: { kind: 'ring', rMin: ws.rMin, rMax: ws.rMax, z: 0 },
-    extent: ws.rMax,
+    ...planar(ws.rMax),
   };
 }
 
@@ -98,12 +118,19 @@ export function modelScara(p: scara.ScaraParams, q: scara.JointsScara, target?: 
       { from: f.elbow, to: f.quill, kind: 'link-accent' },
       { from: quillTop, to: f.effector, kind: 'tool' },
     ],
-    joints: [{ at: f.base, kind: 'base' }, { at: f.shoulder, kind: 'revolute' }, { at: f.elbow, kind: 'revolute' }, { at: f.quill, kind: 'prismatic' }],
+    joints: [
+      { at: f.base, kind: 'base', axis: Z },
+      { at: f.shoulder, kind: 'revolute', axis: Z, label: 'q₁' },
+      { at: f.elbow, kind: 'revolute', axis: Z, label: 'q₂' },
+      { at: f.quill, kind: 'prismatic', axis: Z, label: 'd₃, q₄' },
+    ],
     effector: f.effector,
     toolAngle: f.psi,
     target,
     workspace: { kind: 'cylinder', ...ws },
     extent: Math.max(ws.rMax, p.h + p.dMax * 0.5),
+    frame: { center: p3(0, 0, p.h * 0.6), radius: ws.rMax },
+    floor: 0,
   };
 }
 
@@ -130,11 +157,17 @@ export function modelCartesian(p: cart.CartesianParams, q: cart.JointsCartesian,
   links.push({ from: carriage, to: e, kind: 'link-accent' });
   return {
     links,
-    joints: [{ at: bridgeL, kind: 'prismatic' }, { at: carriage, kind: 'prismatic' }],
+    joints: [
+      { at: bridgeL, kind: 'prismatic', axis: Y, label: 'd₂' },
+      { at: bridgeR, kind: 'prismatic', axis: Y },
+      { at: carriage, kind: 'prismatic', axis: X, label: 'd₁, d₃' },
+    ],
     effector: e,
     target,
     workspace: { kind: 'box', min, max },
     extent: Math.max(span, top),
+    frame: { center: p3((min.x + max.x) / 2, (min.y + max.y) / 2, top * 0.5), radius: 0.5 * Math.hypot(x1 - x0, max.y - min.y, top) },
+    floor: 0,
   };
 }
 
@@ -152,16 +185,22 @@ export function model6R(p: s6r.Serial6RParams, q: s6r.Joints6R, tool = 0, target
       { from: f.wrist, to: f.tip, kind: 'link-accent' },
     ],
     joints: [
-      { at: o[0], kind: 'base' },
-      { at: o[1], kind: 'revolute' },
-      { at: o[2], kind: 'revolute' },
-      { at: f.wrist, kind: 'revolute' },
+      // El eje de la articulación i es z de S(i−1). J4 y J6 giran sobre su eslabón: su sitio a lo largo de él es solo dibujo.
+      { at: o[0], kind: 'base', axis: Z, label: 'J1' },
+      { at: o[1], kind: 'revolute', axis: column(f.frames[1], 2), label: 'J2' },
+      { at: o[2], kind: 'revolute', axis: column(f.frames[2], 2), label: 'J3' },
+      { at: lerp(o[2], f.wrist, 0.45), kind: 'axial', axis: column(f.frames[3], 2), label: 'J4' },
+      { at: f.wrist, kind: 'revolute', axis: column(f.frames[4], 2), label: 'J5' },
+      { at: lerp(f.wrist, f.tip, p.l6 / (p.l6 + tool)), kind: 'axial', axis: column(f.frames[5], 2), label: 'J6' },
     ],
     effector: f.tip,
     // La herramienta apunta al revés de a (a va de la brida hacia la muñeca).
     toolAxis: { x: -a.x, y: -a.y, z: -a.z },
     target,
     workspace: { kind: 'none' },
-    extent: p.a1 + p.a2 + p.l4 + p.l6 + tool,
+    // Sin contar la herramienta: así la escena no cambia de escala al mover su deslizador.
+    extent: p.a1 + p.a2 + p.l4 + p.l6,
+    frame: { center: p3(0, 0, p.d1), radius: (p.a1 + p.a2 + p.l4 + p.l6) * 0.78 },
+    floor: 0,
   };
 }

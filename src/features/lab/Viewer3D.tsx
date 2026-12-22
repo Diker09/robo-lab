@@ -15,19 +15,20 @@ import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Vec3 } from '../../core/math/vec3';
-import { toThree, type LinkKind, type SceneModel } from './sceneModel';
+import { toThree, type LinkKind, type SceneJoint, type SceneModel } from './sceneModel';
 
 /** Escena siempre sobre fondo oscuro (#161517) en ambos temas: amarillo y rosa de la paleta de ROBO LAB. */
 const SCENE = {
   bg: '#161517',
   link: '#F3CF1F',
   accent: '#FF2A95',
-  column: '#8E8A80',
-  frame: '#4A484D',
+  column: '#A5A196',
+  frame: '#77747C',
+  housing: '#3B393F',
+  floor: '#26252A',
   joint: '#F5EFD6',
   base: '#6E6A62',
   gridMain: '#5A585E',
-  grid: '#2C2B2F',
   workspace: '#F3CF1F',
   ok: '#5FD49A',
   axes: ['#E4572E', '#5FD49A', '#4EA8FF'] as const,
@@ -35,7 +36,12 @@ const SCENE = {
 
 // Geometrías unitarias compartidas por todas las piezas (se escalan por instancia).
 const GEO = {
-  bar: new THREE.CylinderGeometry(1, 1, 1, 20),
+  bar: new THREE.CylinderGeometry(1, 1, 1, 24),
+  /** Eslabón: algo más ancho en el extremo de donde sale. */
+  taper: new THREE.CylinderGeometry(0.72, 1, 1, 28),
+  drum: new THREE.CylinderGeometry(1, 1, 1, 40),
+  cone: new THREE.ConeGeometry(1, 1, 24),
+  disc: new THREE.CircleGeometry(1, 72),
   sphere: new THREE.SphereGeometry(1, 24, 16),
   cube: new THREE.BoxGeometry(1, 1, 1),
   torus: new THREE.TorusGeometry(1, 0.15, 10, 32),
@@ -44,8 +50,8 @@ const GEO = {
 const v3 = (p: Vec3) => new THREE.Vector3(...toThree(p));
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Cilindro entre dos puntos: una geometría unitaria escalada (radio, largo, radio). */
-function Bar({ from, to, radius, color }: { from: Vec3; to: Vec3; radius: number; color: string }) {
+/** Pieza entre dos puntos: una geometría unitaria escalada (radio, largo, radio). */
+function Bar({ from, to, radius, color, shape = 'bar' }: { from: Vec3; to: Vec3; radius: number; color: string; shape?: 'bar' | 'taper' | 'cone' | 'drum' }) {
   const a = v3(from);
   const b = v3(to);
   const d = b.clone().sub(a);
@@ -53,26 +59,108 @@ function Bar({ from, to, radius, color }: { from: Vec3; to: Vec3; radius: number
   if (len < 1e-9) return null;
   const quat = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize());
   return (
-    <mesh geometry={GEO.bar} position={a.add(b).multiplyScalar(0.5)} quaternion={quat} scale={[radius, len, radius]}>
-      <meshStandardMaterial color={color} roughness={0.5} metalness={0.15} />
+    <mesh geometry={GEO[shape]} position={a.add(b).multiplyScalar(0.5)} quaternion={quat} scale={[radius, len, radius]} castShadow receiveShadow>
+      <meshStandardMaterial color={color} roughness={0.42} metalness={0.1} />
     </mesh>
   );
 }
 
-function Controls({ target }: { target: [number, number, number] }) {
+const along = (p: Vec3, d: Vec3, t: number): Vec3 => ({ x: p.x + d.x * t, y: p.y + d.y * t, z: p.z + d.z * t });
+
+/** Texturas de las etiquetas, una por texto y color: se crean una vez y se reutilizan. */
+const labelCache = new Map<string, THREE.CanvasTexture>();
+function labelTexture(text: string, color: string): THREE.CanvasTexture {
+  const key = `${text}|${color}`;
+  let tex = labelCache.get(key);
+  if (!tex) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    const g = c.getContext('2d');
+    if (g) {
+      g.font = '600 60px Inter, system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      g.lineWidth = 14;
+      g.strokeStyle = SCENE.bg;
+      g.strokeText(text, 128, 48);
+      g.fillStyle = color;
+      g.fillText(text, 128, 48);
+    }
+    tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    labelCache.set(key, tex);
+  }
+  return tex;
+}
+
+function Label({ at, text, size, color = SCENE.joint }: { at: Vec3; text: string; size: number; color?: string }) {
+  return (
+    <sprite position={toThree(at)} scale={[size * 2.67, size, 1]} renderOrder={10}>
+      <spriteMaterial map={labelTexture(text, color)} transparent depthTest={false} depthWrite={false} />
+    </sprite>
+  );
+}
+
+/** Articulación: la carcasa se orienta con el eje que da el motor. */
+function Joint({ j, r }: { j: SceneJoint; r: number }) {
+  if (j.kind === 'prismatic') {
+    const quat = new THREE.Quaternion().setFromUnitVectors(UP, v3(j.axis).normalize());
+    return (
+      <mesh geometry={GEO.cube} position={toThree(j.at)} quaternion={quat} scale={[r * 3, r * 4, r * 3]} castShadow receiveShadow>
+        <meshStandardMaterial color={SCENE.joint} roughness={0.5} />
+      </mesh>
+    );
+  }
+  // Carcasa oscura, tapas claras: se lee de un vistazo alrededor de qué eje gira.
+  const [R, h] = j.kind === 'axial' ? [r * 1.28, r * 0.42] : [r * 1.75, r * 1.5];
+  if (j.kind === 'axial') return <Bar from={along(j.at, j.axis, -h)} to={along(j.at, j.axis, h)} radius={R} color={SCENE.joint} shape="drum" />;
+  return (
+    <>
+      <Bar from={along(j.at, j.axis, -h)} to={along(j.at, j.axis, h)} radius={R} color={SCENE.housing} shape="drum" />
+      <Bar from={along(j.at, j.axis, -h * 1.22)} to={along(j.at, j.axis, h * 1.22)} radius={R * 0.68} color={SCENE.joint} shape="drum" />
+    </>
+  );
+}
+
+export type ViewName = 'iso' | 'front' | 'side' | 'top';
+/** Dirección desde la que mira la cámara, en ejes del motor (Z arriba). */
+const VIEW_DIR: Record<ViewName, Vec3> = {
+  iso: { x: 0.62, y: -0.62, z: 0.48 },
+  front: { x: 1, y: 0, z: 0.02 },
+  side: { x: 0, y: -1, z: 0.02 },
+  top: { x: 0, y: -0.002, z: 1 },
+};
+const FOV = 38;
+
+function cameraPosition(frame: SceneModel['frame'], view: ViewName): THREE.Vector3 {
+  const dist = (frame.radius * 1.06) / Math.sin(THREE.MathUtils.degToRad(FOV / 2));
+  return v3(VIEW_DIR[view]).normalize().multiplyScalar(dist).add(v3(frame.center));
+}
+
+/** `view.n` cambia en cada pulsación: repetir la misma vista vuelve a encuadrar. */
+function Controls({ frame, view }: { frame: SceneModel['frame']; view: { name: ViewName; n: number } }) {
   const { camera, gl, invalidate } = useThree();
+  const { x, y, z } = frame.center;
   useEffect(() => {
+    camera.position.copy(cameraPosition(frame, view.name));
     const c = new OrbitControls(camera, gl.domElement);
-    c.target.set(...target);
+    c.target.set(...toThree(frame.center));
     c.enableDamping = false;
+    c.maxPolarAngle = Math.PI / 2; // no se mira desde debajo del suelo
+    c.minDistance = frame.radius * 0.6;
+    c.maxDistance = frame.radius * 8;
     c.update();
+    invalidate();
     const redraw = () => invalidate();
     c.addEventListener('change', redraw);
     return () => {
       c.removeEventListener('change', redraw);
       c.dispose();
     };
-  }, [camera, gl, invalidate, target[0], target[1], target[2]]);
+    // Solo se vuelve a encuadrar si cambia el robot o se pide una vista: mover un eje no toca la cámara.
+  }, [camera, gl, invalidate, x, y, z, frame.radius, view.name, view.n]);
   return null;
 }
 
@@ -119,10 +207,10 @@ function BoxEdges({ size, color }: { size: [number, number, number]; color: stri
 function Workspace({ m }: { m: SceneModel }) {
   const w = m.workspace;
   if (w.kind === 'none') return null;
-  const mat = <meshBasicMaterial color={SCENE.workspace} transparent opacity={0.08} side={THREE.DoubleSide} depthWrite={false} />;
+  const mat = <meshBasicMaterial color={SCENE.workspace} transparent opacity={0.1} side={THREE.DoubleSide} depthWrite={false} />;
   if (w.kind === 'ring') {
     return (
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, w.z + 1e-4, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, w.z + m.floor + m.extent * 0.004, 0]}>
         <ringGeometry args={[w.rMin, w.rMax, 96]} />
         {mat}
       </mesh>
@@ -135,7 +223,7 @@ function Workspace({ m }: { m: SceneModel }) {
       <group>
         <mesh position={[0, y, 0]}><cylinderGeometry args={[w.rMax, w.rMax, h, 96, 1, true]} />{mat}</mesh>
         {w.rMin > 1e-6 && <mesh position={[0, y, 0]}><cylinderGeometry args={[w.rMin, w.rMin, h, 64, 1, true]} />{mat}</mesh>}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, w.zMin, 0]}><ringGeometry args={[w.rMin, w.rMax, 96]} />{mat}</mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, w.zMin + m.extent * 0.004, 0]}><ringGeometry args={[w.rMin, w.rMax, 96]} />{mat}</mesh>
       </group>
     );
   }
@@ -151,50 +239,91 @@ function Workspace({ m }: { m: SceneModel }) {
   );
 }
 
-function Scene({ m }: { m: SceneModel }) {
+/** Luz principal con sombra. La zona de sombra se ajusta al tamaño de la escena. */
+function KeyLight({ e }: { e: number }) {
+  return (
+    <directionalLight key={e} position={[e * 1.2, e * 3, e * 1.6]} intensity={2.5} castShadow shadow-mapSize={[1024, 1024]}
+      shadow-bias={-0.0006} shadow-normalBias={e * 0.006}
+      shadow-camera-left={-e * 1.6} shadow-camera-right={e * 1.6} shadow-camera-top={e * 1.6} shadow-camera-bottom={-e * 1.6}
+      shadow-camera-near={e * 0.5} shadow-camera-far={e * 7} />
+  );
+}
+
+function Scene({ m, showWorkspace, showLabels }: { m: SceneModel; showWorkspace: boolean; showLabels: boolean }) {
   const e = m.extent;
-  const r = e * 0.025;
+  const r = e * 0.03;
   const linkColor: Record<LinkKind, string> = { link: SCENE.link, 'link-accent': SCENE.accent, column: SCENE.column, frame: SCENE.frame, tool: SCENE.column };
-  const linkRadius: Record<LinkKind, number> = { link: r, 'link-accent': r * 0.85, column: r * 1.6, frame: r * 0.5, tool: r * 0.45 };
+  const linkRadius: Record<LinkKind, number> = { link: r * 1.15, 'link-accent': r * 0.95, column: r * 1.5, frame: r * 0.5, tool: r * 0.45 };
   const eff = m.effector;
-  const dir = m.toolAngle;
-  const axisLen = e * 0.35;
-  const O = { x: 0, y: 0, z: 0 };
-  const axisEnds = [{ x: axisLen, y: 0, z: 0 }, { x: 0, y: axisLen, z: 0 }, { x: 0, y: 0, z: axisLen }];
+  const dir = m.toolAxis ?? (m.toolAngle === undefined ? undefined : { x: Math.cos(m.toolAngle), y: Math.sin(m.toolAngle), z: 0 });
+  const axisLen = e * 0.32;
+  const O = { x: 0, y: 0, z: m.floor + r * 0.3 };
+  const axes = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+  // Con columna, el eje Z sobresale por encima de ella; si no, quedaría tapado.
+  const columnTop = Math.max(0, ...m.links.filter((l) => l.kind === 'column').map((l) => l.to.z));
+  const lengths = [axisLen, axisLen, columnTop > 0 ? columnTop + e * 0.24 : axisLen];
+  const base = m.joints.find((j) => j.kind === 'base');
+  const labelSize = e * 0.1;
   return (
     <>
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[e * 2, e * 3, e * 2]} intensity={1.7} />
-      <gridHelper args={[e * 3, 12, SCENE.gridMain, SCENE.grid]} />
+      <hemisphereLight args={['#FFFFFF', '#6A6258', 1.5]} />
+      <KeyLight e={e} />
+      <directionalLight position={[-e * 2, e * 1.2, -e * 2]} intensity={0.9} />
+      {/* Suelo translúcido: recibe la sombra y deja ver lo que quede por debajo de z = 0. */}
+      <mesh geometry={GEO.disc} rotation={[-Math.PI / 2, 0, 0]} position={[0, m.floor, 0]} scale={e * 1.9} receiveShadow>
+        <meshStandardMaterial color={SCENE.floor} roughness={1} transparent opacity={0.82} depthWrite={false} />
+      </mesh>
+      <gridHelper args={[2.6, 13, SCENE.gridMain, SCENE.gridMain]} scale={e} position={[0, m.floor + e * 0.002, 0]}
+        material-transparent material-opacity={0.45} />
       {/* Ejes del motor: X rojo, Y verde, Z azul (Z hacia arriba). */}
-      {axisEnds.map((to, i) => <Bar key={i} from={O} to={to} radius={r * 0.25} color={SCENE.axes[i]} />)}
-      <Workspace m={m} />
-      {m.links.map((l, i) => <Bar key={i} from={l.from} to={l.to} radius={linkRadius[l.kind]} color={linkColor[l.kind]} />)}
-      {m.joints.map((j, i) => {
-        const s = j.kind === 'prismatic' ? r * 3 : j.kind === 'base' ? r * 2 : r * 1.5;
-        return (
-          <mesh key={i} geometry={j.kind === 'prismatic' ? GEO.cube : GEO.sphere} position={toThree(j.at)} scale={s}>
-            <meshStandardMaterial color={j.kind === 'base' ? SCENE.base : SCENE.joint} roughness={0.6} />
-          </mesh>
-        );
-      })}
-      <mesh geometry={GEO.sphere} position={toThree(eff)} scale={r * 1.25}>
+      {axes.map((d, i) => (
+        <group key={i}>
+          <Bar from={O} to={along(O, d, lengths[i])} radius={r * 0.2} color={SCENE.axes[i]} />
+          <Bar from={along(O, d, lengths[i])} to={along(O, d, lengths[i] + r * 1.8)} radius={r * 0.55} color={SCENE.axes[i]} shape="cone" />
+          {showLabels && <Label at={along(O, d, lengths[i] + r * 4)} text={'XYZ'[i]} size={labelSize * 0.9} color={SCENE.axes[i]} />}
+        </group>
+      ))}
+      {showWorkspace && <Workspace m={m} />}
+      {base && (
+        <>
+          <Bar from={{ ...base.at, z: m.floor }} to={{ ...base.at, z: m.floor + r * 0.7 }} radius={r * 3.6} color={SCENE.base} shape="drum" />
+          <Bar from={{ ...base.at, z: m.floor }} to={{ ...base.at, z: base.at.z + r * 1.5 }} radius={r * 2.3} color={SCENE.housing} shape="drum" />
+        </>
+      )}
+      {m.links.map((l, i) => (
+        <Bar key={i} from={l.from} to={l.to} radius={linkRadius[l.kind]} color={linkColor[l.kind]}
+          shape={l.kind === 'link' || l.kind === 'link-accent' ? 'taper' : 'bar'} />
+      ))}
+      {m.joints.map((j, i) => (
+        <group key={i}>
+          {j.kind !== 'base' && <Joint j={j} r={r} />}
+          {showLabels && j.label && <Label at={{ ...j.at, z: j.at.z + r * 4.2 }} text={j.label} size={labelSize} />}
+        </group>
+      ))}
+      <mesh geometry={GEO.sphere} position={toThree(eff)} scale={r * 1.1} castShadow>
         <meshStandardMaterial color={SCENE.accent} emissive={SCENE.accent} emissiveIntensity={0.25} />
       </mesh>
-      {dir !== undefined && (
-        <Bar from={eff} to={{ x: eff.x + Math.cos(dir) * e * 0.12, y: eff.y + Math.sin(dir) * e * 0.12, z: eff.z }} radius={r * 0.35} color={SCENE.accent} />
-      )}
-      {m.toolAxis && (
-        <Bar from={eff} to={{ x: eff.x + m.toolAxis.x * e * 0.12, y: eff.y + m.toolAxis.y * e * 0.12, z: eff.z + m.toolAxis.z * e * 0.12 }} radius={r * 0.35} color={SCENE.accent} />
+      {dir && (
+        <>
+          <Bar from={eff} to={along(eff, dir, e * 0.1)} radius={r * 0.35} color={SCENE.joint} />
+          <Bar from={along(eff, dir, e * 0.1)} to={along(eff, dir, e * 0.1 + r * 1.8)} radius={r * 0.8} color={SCENE.joint} shape="cone" />
+        </>
       )}
       {m.target && (
-        <mesh geometry={GEO.torus} position={toThree(m.target.at)} scale={r * 2.4}>
+        <mesh geometry={GEO.torus} position={toThree(m.target.at)} rotation={[Math.PI / 2, 0, 0]} scale={r * 2.4}>
           <meshBasicMaterial color={m.target.ok ? SCENE.ok : SCENE.accent} />
         </mesh>
       )}
     </>
   );
 }
+
+const VIEWS: { id: ViewName; label: string }[] = [
+  { id: 'iso', label: '3D' },
+  { id: 'front', label: 'Frente' },
+  { id: 'side', label: 'Lado' },
+  { id: 'top', label: 'Arriba' },
+];
 
 export interface Viewer3DProps {
   model: SceneModel;
@@ -204,26 +333,41 @@ export interface Viewer3DProps {
 export default function Viewer3D({ model, label }: Viewer3DProps) {
   const [lost, setLost] = useState(false);
   const [generation, setGeneration] = useState(0);
-  const e = model.extent;
-  const center: [number, number, number] = [0, model.workspace.kind === 'ring' ? 0 : model.workspace.kind === 'none' ? e * 0.5 : e * 0.35, 0];
+  const [view, setView] = useState<{ name: ViewName; n: number }>({ name: 'iso', n: 0 });
+  const [showWorkspace, setShowWorkspace] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const { extent: e, frame } = model;
   const onLost = useMemo(() => () => setLost(true), []);
   const onRestored = useMemo(() => () => setLost(false), []);
   return (
-    <div className="viewer3d" role="img" aria-label={label}>
-      <Canvas key={generation} frameloop="demand" dpr={[1, 1.75]}
-        gl={{ antialias: true, powerPreference: 'default', preserveDrawingBuffer: false }}
-        camera={{ position: [e * 1.6, e * 1.3, e * 1.9], fov: 45, near: e / 100, far: e * 100 }}>
-        <Watchdog onLost={onLost} onRestored={onRestored} />
-        <Controls target={center} />
-        <Scene m={model} />
-      </Canvas>
+    <div className="viewer3d">
+      <div className="viewer3d-canvas" role="img" aria-label={label}>
+        <Canvas key={generation} frameloop="demand" dpr={[1, 1.75]} shadows="percentage" flat
+          gl={{ antialias: true, powerPreference: 'default', preserveDrawingBuffer: false }}
+          camera={{ position: cameraPosition(frame, 'iso'), fov: FOV, near: e / 50, far: e * 40 }}>
+          <Watchdog onLost={onLost} onRestored={onRestored} />
+          <Controls frame={frame} view={view} />
+          <Scene m={model} showWorkspace={showWorkspace} showLabels={showLabels} />
+        </Canvas>
+      </div>
       {lost ? (
         <div className="viewer3d-lost" role="alert">
           <p>El navegador pausó la vista 3D para liberar memoria gráfica. Los cálculos del panel siguen siendo válidos.</p>
           <button className="btn" onClick={() => { setLost(false); setGeneration((g) => g + 1); }}>Reanudar la vista 3D</button>
         </div>
       ) : (
-        <p className="viewer3d-hint">Arrastra para girar · pellizca o usa la rueda para acercar</p>
+        <>
+          <div className="viewer3d-bar" role="group" aria-label="Punto de vista">
+            {VIEWS.map((v) => <button key={v.id} onClick={() => setView({ name: v.id, n: view.n + 1 })}>{v.label}</button>)}
+          </div>
+          <div className="viewer3d-bar viewer3d-toggles" role="group" aria-label="Qué se muestra">
+            {model.workspace.kind !== 'none' && (
+              <button aria-pressed={showWorkspace} onClick={() => setShowWorkspace(!showWorkspace)}>Alcance</button>
+            )}
+            <button aria-pressed={showLabels} onClick={() => setShowLabels(!showLabels)}>Etiquetas</button>
+          </div>
+          <p className="viewer3d-hint">Arrastra para girar · pellizca o usa la rueda para acercar</p>
+        </>
       )}
     </div>
   );

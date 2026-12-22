@@ -6,6 +6,7 @@ import { Lab } from '../features/lab/Lab';
 import { MyRobots } from '../features/myrobots/MyRobots';
 import { Icon } from '../ui/Icon';
 import { ROUTES } from './routes';
+import { APP_VERSION } from './version';
 import { useHashRoute } from './useHashRoute';
 
 export function App() {
@@ -28,7 +29,7 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="nav-foot">v0.3.1 · prototipo</p>
+        <p className="nav-foot">v{APP_VERSION} · prototipo</p>
       </nav>
       <main className="main">
         {route === 'inicio' && <Dashboard go={go} />}

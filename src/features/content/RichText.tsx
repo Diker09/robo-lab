@@ -25,6 +25,13 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
             return <pre key={i} className="pre-block">{b.text}</pre>;
           case 'list':
             return <ul key={i}>{b.items.map((it, j) => <li key={j}><RichText text={it} /></li>)}</ul>;
+          case 'image':
+            return (
+              <figure key={i} className="fig pack-image">
+                <img src={b.src} alt={b.alt} loading="lazy" />
+                {b.caption && <figcaption><RichText text={b.caption} /></figcaption>}
+              </figure>
+            );
           case 'table':
             return (
               <div key={i} className="table-wrap">
