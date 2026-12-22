@@ -641,7 +641,7 @@ function tray3() {
         const top = p({ x: tf / 2, y: 1 });
         const pts = range(60, 0, tf).map((x) => p({ x, y: quinticAt(q0, qf, tf, x).qd / vmax }));
         return <>
-          <Path pts={[...pts, pts[0]]} color="none" fill="rgb(243 207 31/.12)" />
+          <Path pts={[...pts, pts[0]]} color="none" fill="color-mix(in srgb,var(--yellow) 12%,transparent)" />
           {axes(p, 3.45, 0, 1.22, [[0, '0'], [tf / 2, `${tf / 2}`], [tf, `${tf}`]], [], 'q̇ (°/s)')}
           <Path pts={pts} color={C.link} w={4} />
           <Line a={top} b={p({ x: tf / 2, y: 0 })} dash />
@@ -655,11 +655,11 @@ function tray3() {
 }
 
 function box(x: number, y: number, w: number, text: string, color: string = C.ink) {
-  return <g><rect x={x} y={y - 23} width={w} height={46} rx={8} fill="#2A292D" stroke={color} strokeWidth={2} /><Label at={[x + w / 2, y]} color={color}>{text}</Label></g>;
+  return <g><rect x={x} y={y - 23} width={w} height={46} rx={8} fill={C.box} stroke={color} strokeWidth={2} /><Label at={[x + w / 2, y]} color={color}>{text}</Label></g>;
 }
 
 function ctl1() {
-  const sum = (x: number, y: number) => <circle cx={x} cy={y} r={12} fill="#161517" stroke={C.ink} strokeWidth={2} />;
+  const sum = (x: number, y: number) => <circle cx={x} cy={y} r={12} fill={C.bg} stroke={C.ink} strokeWidth={2} />;
   return (
     <Fig box={[0, 0, 480, 200]} title="Diagrama de bloques: el error de posición pasa por Kp, se le resta Kd por la velocidad y el par resultante mueve la articulación J, b. Se piden Kp y Kd.">
       {() => <>
@@ -709,11 +709,11 @@ function ctl3() {
       {() => <>
         <Line a={[110, 90]} b={[200, 90]} color={C.metal} w={9} />
         <Line a={[280, 90]} b={[330, 90]} color={C.metal} w={14} />
-        <rect x={24} y={56} width={92} height={68} rx={10} fill="#2A292D" stroke={C.ink} strokeWidth={2} />
+        <rect x={24} y={56} width={92} height={68} rx={10} fill={C.box} stroke={C.ink} strokeWidth={2} />
         {[42, 58, 74, 90].map((x) => <Line key={x} a={[x, 64]} b={[x, 116]} color={C.faint} />)}
         <Label at={[70, 40]}>motor</Label>
         <Label at={[70, 144]}>{`J_m = ${jm}`}</Label>
-        <rect x={196} y={46} width={88} height={88} rx={8} fill="#2A292D" stroke={C.link} strokeWidth={2} />
+        <rect x={196} y={46} width={88} height={88} rx={8} fill={C.box} stroke={C.link} strokeWidth={2} />
         <circle cx={222} cy={90} r={13} fill="none" stroke={C.link} strokeWidth={4} strokeDasharray="4 3" />
         <circle cx={254} cy={90} r={22} fill="none" stroke={C.link} strokeWidth={4} strokeDasharray="4 3" />
         <Label at={[240, 30]} color={C.link}>{`N = ${N} : 1`}</Label>

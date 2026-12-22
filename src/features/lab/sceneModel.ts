@@ -7,6 +7,8 @@
  * está en toThree().
  */
 import * as cart from '../../core/kinematics/cartesian';
+import * as delta from '../../core/kinematics/deltaInverted';
+import * as gus from '../../core/kinematics/gusSimpson';
 import * as scara from '../../core/kinematics/scara';
 import * as s2r from '../../core/kinematics/serial2r';
 import * as s3r from '../../core/kinematics/serial3r';
@@ -14,9 +16,13 @@ import * as s6r from '../../core/kinematics/serial6r';
 import { column, positionOf } from '../../core/math/homogeneous';
 import type { Vec3 } from '../../core/math/vec3';
 
-export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool';
+/** 'rod': barra fina, como las dos de un paralelogramo. */
+export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool' | 'rod';
 /** 'axial': giro alrededor del propio eslabón (J4 y J6 de un 6R); se dibuja como un anillo. */
 export type JointKind = 'revolute' | 'prismatic' | 'base' | 'axial';
+
+/** Medio engranaje. `dir` va del centro al extremo del brazo; los dientes están del lado de `side`. */
+export interface SceneGear { at: Vec3; radius: number; dir: Vec3; side: Vec3; kind: LinkKind }
 
 export interface SceneLink { from: Vec3; to: Vec3; kind: LinkKind }
 export interface SceneJoint {
@@ -37,6 +43,9 @@ export type SceneWorkspace =
 export interface SceneModel {
   links: SceneLink[];
   joints: SceneJoint[];
+  gears?: SceneGear[];
+  /** Contorno de una placa horizontal, a la altura de sus puntos. */
+  plate?: Vec3[];
   effector: Vec3;
   /** Dirección de la herramienta en el plano XY (ángulo desde +X), si la arquitectura la tiene. */
   toolAngle?: number;
@@ -54,6 +63,8 @@ export interface SceneModel {
 
 const p3 = (x: number, y: number, z = 0): Vec3 => ({ x, y, z });
 const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => p3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+const sub = (a: Vec3, b: Vec3): Vec3 => p3(a.x - b.x, a.y - b.y, a.z - b.z);
+const unit = (v: Vec3): Vec3 => { const n = Math.hypot(v.x, v.y, v.z); return p3(v.x / n, v.y / n, v.z / n); };
 const X = p3(1, 0, 0);
 const Y = p3(0, 1, 0);
 const Z = p3(0, 0, 1);
@@ -168,6 +179,82 @@ export function modelCartesian(p: cart.CartesianParams, q: cart.JointsCartesian,
     extent: Math.max(span, top),
     frame: { center: p3((min.x + max.x) / 2, (min.y + max.y) / 2, top * 0.5), radius: 0.5 * Math.hypot(x1 - x0, max.y - min.y, top) },
     floor: 0,
+  };
+}
+
+export function modelDelta(p: delta.DeltaParams, pose: delta.PoseDelta, target?: { at: Vec3; ok: boolean }): SceneModel {
+  const reach = delta.maxHeight(p);
+  const extent = Math.max(p.R + p.L, reach) * 0.85;
+  // Separación entre las dos barras de cada antebrazo: solo dibujo, no cambia la cinemática.
+  const w = Math.min(0.035 * extent, 0.6 * p.r);
+  const side = (at: Vec3, i: number, k: number): Vec3 => p3(at.x + delta.TANGENT[i].x * w * k, at.y + delta.TANGENT[i].y * w * k, at.z);
+  const links: SceneLink[] = [];
+  const joints: SceneJoint[] = [{ at: p3(0, 0, 0), kind: 'base', axis: Z }];
+  pose.motors.forEach((m, i) => {
+    const [e, u] = [pose.elbows[i], pose.wrists[i]];
+    links.push({ from: p3(0, 0, 0), to: m, kind: 'column' }, { from: m, to: e, kind: 'link' });
+    for (const k of [-1, 1]) links.push({ from: side(e, i, k), to: side(u, i, k), kind: 'rod' });
+    links.push({ from: side(e, i, -1), to: side(e, i, 1), kind: 'tool' }, { from: side(u, i, -1), to: side(u, i, 1), kind: 'tool' });
+    links.push({ from: u, to: pose.effector, kind: 'tool' }, { from: u, to: pose.wrists[(i + 1) % 3], kind: 'tool' });
+    joints.push({ at: m, kind: 'revolute', axis: delta.TANGENT[i], label: `θ${'₁₂₃'[i]}` });
+  });
+  return {
+    links, joints, effector: pose.effector, target,
+    workspace: { kind: 'none' },
+    extent,
+    frame: { center: p3(0, 0, reach * 0.45), radius: Math.max(p.R + p.L, reach * 0.62) },
+    floor: -0.09 * extent,
+  };
+}
+
+/** Contorno de la cama: tres arcos, cada uno con centro en el hombro opuesto, como la placa del original. */
+function bedOutline(p: gus.GusParams, corners: Vec3[]): Vec3[] {
+  const r = p.s * 1.05;
+  return corners.flatMap((c, i) => {
+    const o = corners[(i + 2) % 3];
+    const n = corners[(i + 1) % 3];
+    const [a, b] = [Math.atan2(c.y - o.y, c.x - o.x), Math.atan2(n.y - o.y, n.x - o.x)];
+    const sweep = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    return Array.from({ length: 17 }, (_, k) => p3(o.x + r * Math.cos(a + (sweep * k) / 16), o.y + r * Math.sin(a + (sweep * k) / 16)));
+  });
+}
+
+export function modelGus(p: gus.GusParams, pose: gus.PoseGus, target?: { at: Vec3; ok: boolean }): SceneModel {
+  const reach = gus.baseRadius(p) + p.a + p.b;
+  const top = gus.centerHeight(p, p.dMax) + p.h;
+  const extent = Math.max(reach, top) * 0.95;
+  const floor = -0.14 * extent;
+  const links: SceneLink[] = [{ from: pose.hub, to: pose.effector, kind: 'tool' }];
+  const joints: SceneJoint[] = [];
+  const gears: SceneGear[] = [];
+  pose.arms.forEach((a, i) => {
+    links.push(
+      { from: { ...a.base, z: floor }, to: a.base, kind: 'column' },
+      { from: a.base, to: a.shoulder, kind: 'column' },
+      { from: a.shoulder, to: a.gear1, kind: 'link' },
+      { from: a.gear2, to: a.hub, kind: 'link-accent' },
+      { from: a.hub, to: pose.hub, kind: 'column' },
+    );
+    joints.push(
+      { at: a.shoulder, kind: 'revolute', axis: a.axis, label: `D${'₁₂₃'[i]}` },
+      { at: a.hub, kind: 'revolute', axis: a.axis },
+    );
+    // Los dientes miran al otro engranaje: la parte de la línea de centros perpendicular al medio brazo.
+    const gear = (at: Vec3, end: Vec3, other: Vec3, kind: LinkKind): SceneGear => {
+      const dir = unit(sub(end, at));
+      const c = sub(other, at);
+      const k = c.x * dir.x + c.y * dir.y + c.z * dir.z;
+      return { at, radius: p.g / 2, dir, side: unit(p3(c.x - k * dir.x, c.y - k * dir.y, c.z - k * dir.z)), kind };
+    };
+    gears.push(gear(a.gear1, a.shoulder, a.gear2, 'link'), gear(a.gear2, a.hub, a.gear1, 'link-accent'));
+  });
+  return {
+    links, joints, gears, effector: pose.effector, target,
+    plate: bedOutline(p, pose.arms.map((a) => a.base)),
+    workspace: { kind: 'none' },
+    extent,
+    frame: { center: p3(0, 0, top * 0.4), radius: Math.max(reach, top * 0.7) * 0.95 },
+    floor,
   };
 }
 

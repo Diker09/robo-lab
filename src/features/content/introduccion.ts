@@ -118,7 +118,7 @@ const lessons: PackLesson[] = [
         ['Paralelo', 'Varias cadenas', 'Pequeño', 'Empaque muy rápido']),
       p('En un robot serial cada motor carga con los que vienen después: alcanza lejos, pero los errores se suman. En uno paralelo varias cadenas sostienen la misma plataforma y se reparten la carga: es rígido, con menos alcance. En el Delta los motores van además en la base, y por eso es tan rápido.'),
       p('También se invierte la dificultad. En los seriales la cinemática directa es inmediata y la inversa cuesta; en muchos paralelos es al revés.'),
-      note('Puedes mover un 2R, un 3R, un SCARA, un cartesiano y un EPSON C3 en el Laboratorio.'),
+      note('Puedes mover un 2R, un 3R, un SCARA, un cartesiano, un EPSON C3 y un Delta invertido clásico en el Laboratorio, y cambiar sus medidas.'),
     ],
   },
   {

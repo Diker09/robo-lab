@@ -1,17 +1,24 @@
 import { useState } from 'react';
-import { forwardKinematics, inverseKinematics, workspaceBox, type CartesianParams } from '../../core/kinematics/cartesian';
+import { forwardKinematics, inverseKinematics, validateParams, workspaceBox, type CartesianParams } from '../../core/kinematics/cartesian';
 import { f3, ModeTabs, ModelNote, Slider, type LabMode } from './controls';
+import { DimensionForm, useDims } from './dimensions';
 import { modelCartesian } from './sceneModel';
 import { View3D } from './View3D';
 
 /** Dimensiones de ejemplo (no corresponden a una máquina real). */
-export const PARAMS_CART: CartesianParams = { origin: { x: -0.25, y: -0.2, z: 0.05 }, stroke: { x: 0.5, y: 0.4, z: 0.3 } };
+export const PARAMS_CART = { x: 0.5, y: 0.4, z: 0.3 };
+/** La caja de trabajo queda centrada en X e Y y empieza a 5 cm del suelo. */
+const full = (s: typeof PARAMS_CART): CartesianParams => ({ origin: { x: -s.x / 2, y: -s.y / 2, z: 0.05 }, stroke: s });
+const valid = (s: typeof PARAMS_CART) => validateParams(full(s));
 
 export function LabCartesian() {
-  const p = PARAMS_CART;
+  const [dims, setDims] = useDims('cartesian', PARAMS_CART, valid);
+  const p = full(dims);
   const box = workspaceBox(p);
   const [mode, setMode] = useState<LabMode>('fk');
-  const [q, setQ] = useState({ d1: 0.25, d2: 0.2, d3: 0.1 });
+  const [qs, setQ] = useState({ d1: 0.25, d2: 0.2, d3: 0.1 });
+  // Una carrera más corta recorta el desplazamiento.
+  const q = { d1: Math.min(qs.d1, dims.x), d2: Math.min(qs.d2, dims.y), d3: Math.min(qs.d3, dims.z) };
   const [t, setT] = useState({ x: 0, y: 0, z: 0.15 });
   const [bad, setBad] = useState<string[]>([]);
 
@@ -35,7 +42,7 @@ export function LabCartesian() {
         <View3D model={model} label={`Robot cartesiano con la punta en x ${f3(e.x)}, y ${f3(e.y)}, z ${f3(e.z)} metros`} />
         <ModelNote>
           Visualización cinemática (solo geometría). No es una simulación física: no incluye masas, fuerzas, flexión del
-          pórtico ni colisiones. El pórtico se dibuja solo como referencia. Carreras de ejemplo: {p.stroke.x} × {p.stroke.y} × {p.stroke.z} m.
+          pórtico ni colisiones. El pórtico se dibuja solo como referencia. Carreras: {p.stroke.x} × {p.stroke.y} × {p.stroke.z} m.
         </ModelNote>
       </section>
       <section className="lab-panel">
@@ -68,6 +75,9 @@ export function LabCartesian() {
           <p className="small">El jacobiano es la identidad en todo el espacio de trabajo: no hay singularidades, y cada
             eje mueve la punta solo en su dirección.</p>
         </div>
+        <DimensionForm unit="m" dims={dims} defaults={PARAMS_CART} validate={valid} invalid="Cada carrera debe ser mayor que 0 y de hasta 10 m."
+          onApply={(d) => { setDims(d); setMode('fk'); setBad([]); }}
+          fields={[{ key: 'x', label: 'Carrera X' }, { key: 'y', label: 'Carrera Y' }, { key: 'z', label: 'Carrera Z' }]} />
       </section>
     </div>
   );

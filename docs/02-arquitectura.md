@@ -45,7 +45,18 @@ con diferencias finitas y casos fuera de alcance.
   Se carga con `React.lazy` desde `View3D.tsx`, así la primera carga no trae Three.js. Sin WebGL muestra un aviso.
 - El pórtico del cartesiano y la columna del SCARA son solo dibujo de referencia; las dimensiones de los tres robots
   nuevos son de ejemplo y lo dicen en pantalla.
-- Laboratorio: selector 2R · 3R · SCARA · Cartesiano (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
+- Medidas editables (0.6.4): cada robot guarda las suyas en `lab.dims.<id>` (el 2R, en `lab.params`) con
+  `features/lab/dimensions.tsx`, que valida con el `validateParams` de su motor. Si se cambian las del EPSON C3, la nota
+  dice que ya no es el robot real; sus rangos de giro no se editan. Estas claves no entran todavía en el respaldo.
+- Delta invertido (0.6.4): `kinematics/deltaInverted.ts` supone tres brazos rotativos a 120° y antebrazos en
+  paralelogramo. Las medidas iniciales son de ejemplo. No es el modelo de BRAD-4.
+- GUS Simpson (0.6.5): `kinematics/gusSimpson.ts`, el diseño de Nicholas Seward en el que se basa BRAD-4. Las
+  articulaciones son las tres longitudes hombro–cubo, que es lo que manda cada motor. Topología y cotas salen del repositorio
+  público ConceptFORGE (revisión cc9d8b2); la cabecera del motor dice qué sale de cada archivo y qué es deducción propia.
+  Ese repositorio es GPL: aquí solo hay hechos y cotas, con código propio. Las medidas del original están en
+  `robots/gusSimpson.ts`; las de BRAD-4 siguen en `pending` en `robots/brad4.ts`. Que el codo quede hacia arriba y hacia fuera y
+  que el hombro esté a la altura de la cama son supuestos del dibujo: no cambian la relación entre longitudes y posición.
+- Laboratorio: selector 2R · GUS Simpson · Delta invertido clásico · 3R · SCARA · Cartesiano · EPSON C3 (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
   mismos datos. Cada vista lleva su nota de qué modela y que no es una simulación física.
 
 ### Robustez de la vista 3D (0.3.1)
@@ -94,7 +105,9 @@ v0.2: IndexedDB, base `robolab`, almacén clave-valor `kv` (`app/storage.ts`, as
 - El selector de archivo no usa `accept`: en Android un `.json` descargado puede llegar como `application/octet-stream`.
 
 ## PWA y publicación
-- `public/manifest.webmanifest` e íconos en `public/icons/` (generados, brazo 2R).
+- `public/manifest.webmanifest` e íconos en `public/icons/` (GUS Simpson estilizado en 3D; se generan con
+  `scripts/icon/`, que necesita Playwright y no forma parte del build). Al cambiar el dibujo, cambiar también el nombre de
+  los archivos: así los teléfonos con la app instalada detectan el ícono nuevo.
 - `src/pwa/serviceWorker.ts` genera `dist/sw.js` al construir (plugin en `vite.config.ts`): precaché de todo el
   build salvo las fuentes KaTeX .woff/.ttf, navegación con respaldo al `index.html` guardado, caché de las fuentes
   de Google (subconjuntos latinos). Cada build tiene su versión y borra las cachés anteriores.
@@ -109,6 +122,13 @@ Contrastes WCAG medidos: negro sobre amarillo 11.9:1; rosa sobre negro 5.2:1; ne
 amarillo da 2.3:1, así que nunca se usa como texto sobre amarillo (para eso existe `--acc-text`, `#9E0060`). Los lienzos
 2D y 3D usan siempre fondo negro con eslabones amarillos y rosa, en ambos temas. Tema oscuro: fondo negro, amarillo
 como color principal. Íconos de la PWA regenerados con la paleta.
+
+**Colores del usuario (0.6.3).** En Inicio, «Tus colores» admite tres hex que ocupan los papeles 60 / 30 / 10 (clave
+`palette` del almacén). `src/features/appearance/palette.ts` calcula los tokens y los escribe en `:root`: los tres colores
+van exactos en fondos y rellenos, y los textos y trazos se aclaran u oscurecen solo si no llegan a 4.5:1. Los lienzos
+siguen siendo oscuros aunque el segundo color sea claro. Con la paleta original no se sustituye nada. Las figuras no
+deben escribir amarillo, negro o rosa a mano: usan `C.link`, `C.bg` y `C.accent`. Los íconos instalados no cambian, y
+la paleta no entra todavía en el respaldo.
 
 ## Pedagogía
 Ciclo por tema: **lección** (concepto + ecuación) → **laboratorio** (manipular y ver la ecuación en acción) →

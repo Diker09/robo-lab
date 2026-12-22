@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Ícono de la app: un GUS Simpson estilizado, con las proporciones del original. No usa las medidas de BRAD-4.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { forwardKinematics } from '/src/core/kinematics/gusSimpson.ts';
+import { GUS_SIMPSON } from '/src/core/robots/gusSimpson.ts';
+const q = new URLSearchParams(location.search);
+const Q = (k, d) => +(q.get(k) ?? d);
+const S = 1024, zoom = +(q.get('zoom') ?? 1), round = q.get('round') === '1';
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 0.82;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.42;
+const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
+cam.position.set(0, Q('cy', 5.6), 8.6); cam.lookAt(0, Q('ly', 1.0), 0); cam.zoom = zoom * 0.88; cam.updateProjectionMatrix();
+const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
+const M = { base: mat('#2A0F6B', { roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.6 }), rim: mat('#00E5FF', { emissive: '#00B8FF', emissiveIntensity: 0.7 }), motor: mat('#F4F1FF'), arm: mat('#FFB800', { emissive: '#FF8A00', emissiveIntensity: 0.22 }),
+  rod: mat('#00D5FF', { emissive: '#0090FF', emissiveIntensity: 0.35 }), joint: mat('#FFFFFF'), plate: mat('#FF3D00', { emissive: '#FF2A00', emissiveIntensity: 0.25 }), tip: mat('#FFE100', { emissive: '#FFC400', emissiveIntensity: 0.45 }) };
+const add = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; if (p) o.position.copy(p); scene.add(o); return o; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const bar = (a, b, ra, m, rb = ra) => { const d = b.clone().sub(a); const o = add(new THREE.CylinderGeometry(rb, ra, d.length(), 40), m, a.clone().add(b).multiplyScalar(0.5)); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+const ball = (p, s, m) => add(new THREE.SphereGeometry(s, 48, 32), m, p);
+// Las posiciones salen del motor del GUS Simpson. Z arriba (motor) → Y arriba (Three.js).
+const K = 9.2, p = GUS_SIMPSON, DZ = 0.3, D = 0.235;
+const f = forwardKinematics(p, [D, D, D]).pose;
+const TURN = Q('turn', 7) * Math.PI / 180;
+const T = (v) => V(v.x * K, v.z * K + DZ, -v.y * K).applyAxisAngle(V(0, 1, 0), TURN);
+const gear = (c, end, other, m, w) => {
+  const x = end.clone().sub(c).normalize(), l = other.clone().sub(c), y = l.clone().addScaledVector(x, -l.dot(x)).normalize();
+  const rg = l.length() / 2, s = new THREE.Shape(), n = 13, N = n * 16; s.moveTo(rg, -0.25 * rg);
+  for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, q = rg * (1 + 0.055 * Math.tanh(2.5 * Math.cos(2 * n * a))); s.lineTo(q * Math.cos(a), q * Math.sin(a)); }
+  s.lineTo(-rg, -0.25 * rg); s.closePath();
+  const o = add(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.03, bevelSegments: 4 }).translate(0, 0, -w / 2), m, c);
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+};
+const bed = new THREE.Shape(), B = f.arms.map((q) => T(q.base)), rb = p.s * K * 1.09;
+for (let i = 0; i < 3; i++) { const o = B[(i + 2) % 3], at = (q) => Math.atan2(-(q.z - o.z), q.x - o.x); let a0 = at(B[i]), d = at(B[(i + 1) % 3]) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
+  for (let k = 0; k <= 40; k++) { const a = a0 + d * k / 40; bed[i + k ? 'lineTo' : 'moveTo'](o.x + rb * Math.cos(a), -o.z + rb * Math.sin(a)); } }
+const slab = (depth, y, m) => { const o = add(new THREE.ExtrudeGeometry(bed, { depth, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.04, bevelSegments: 5 }), m, V(0, y, 0)); o.rotation.x = -Math.PI / 2; };
+slab(0.1, DZ - 0.62, M.base); slab(0.02, DZ - 0.5, M.rim); slab(0.12, DZ - 0.2, M.base);
+for (const q of f.arms) {
+  const n = T(q.axis).sub(T({ x: 0, y: 0, z: 0 })).normalize(), S = T(q.shoulder), G1 = T(q.gear1), G2 = T(q.gear2), H = T(q.hub), Bt = T(q.base), C = T(f.hub);
+  const across = (c, w, r0, m) => bar(c.clone().addScaledVector(n, -w), c.clone().addScaledVector(n, w), r0, m);
+  bar(Bt.clone().setY(DZ - 0.6), Bt.clone().setY(DZ + 0.12), 0.15, M.motor);
+  bar(Bt, S, 0.12, M.motor);
+  bar(S, G1, 0.17, M.arm, 0.2); bar(H, G2, 0.15, M.rod, 0.19);
+  gear(G1, S, G2, M.arm, 0.3); gear(G2, H, G1, M.rod, 0.3);
+  across(S, 0.23, 0.2, M.plate); across(S, 0.27, 0.1, M.joint); across(H, 0.21, 0.17, M.plate); across(H, 0.25, 0.085, M.joint);
+  across(G1, 0.21, 0.13, M.joint); across(G2, 0.21, 0.13, M.joint);
+  bar(H, C, 0.1, M.motor);
+}
+const hub = T(f.hub), tip = T(f.effector);
+bar(hub.clone().setY(hub.y - 0.16), hub.clone().setY(hub.y + 0.2), 0.24, M.plate); bar(hub, tip.clone().setY(tip.y + 0.2), 0.12, M.joint);
+const cone = add(new THREE.ConeGeometry(0.15, 0.26, 40), M.tip, tip.clone().setY(tip.y + 0.1)); cone.rotation.x = Math.PI;
+ball(tip, 0.085, M.tip);
+const key = new THREE.DirectionalLight('#FFFFFF', 2.1); key.position.set(3, 7, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5;
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 }); scene.add(key);
+const rimL = new THREE.PointLight('#FF2A95', 40); rimL.position.set(-3.5, 2.5, -2); scene.add(rimL);
+const rimR = new THREE.PointLight('#00E5FF', 30); rimR.position.set(3.5, 1.5, -2); scene.add(rimR);
+r.setClearColor(0, 0); r.render(scene, cam);
+// Fondo y sombra en 2D.
+const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+if (round) { g.beginPath(); g.roundRect(0, 0, S, S, S * 0.22); g.clip(); }
+const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#FF2A95'); bg.addColorStop(0.5, '#A020F0'); bg.addColorStop(1, '#3A0CA3'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+const halo = g.createRadialGradient(S / 2, S * 0.4, 0, S / 2, S * 0.4, S * 0.55); halo.addColorStop(0, 'rgba(255,214,255,.75)'); halo.addColorStop(0.45, 'rgba(255,110,220,.3)'); halo.addColorStop(1, 'rgba(255,110,220,0)'); g.fillStyle = halo; g.fillRect(0, 0, S, S);
+g.save(); g.translate(S / 2, S * (0.5 + 0.3 * zoom)); g.scale(1, 0.3); const sh = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.4 * zoom); sh.addColorStop(0, 'rgba(20,0,60,.75)'); sh.addColorStop(1, 'rgba(20,0,60,0)'); g.fillStyle = sh; g.fillRect(-S, -S, 2 * S, 2 * S); g.restore();
+g.drawImage(r.domElement, 0, 0);
+document.body.append(c); window.icon = (n) => { let s = c; for (let w = S / 2; w >= n; w /= 2) { const d = document.createElement('canvas'); d.width = d.height = w; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, w, w); s = d; }
+  const d = document.createElement('canvas'); d.width = d.height = n; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, n, n); return d.toDataURL('image/png'); };
+</script>

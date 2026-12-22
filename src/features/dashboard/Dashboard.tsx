@@ -7,6 +7,7 @@ import { buildExercises } from '../../core/assessment/exercises2r';
 import { Icon } from '../../ui/Icon';
 import { ArmView } from '../../ui/ArmView';
 import { AVAILABLE_LESSONS } from '../academy/lessons';
+import { PaletteCard } from '../appearance/PaletteCard';
 import { progressId } from '../content/pack';
 import { useAllPacks } from '../content/useContent';
 import { DEFAULT_PARAMS } from '../lab/labState';
@@ -14,7 +15,7 @@ import { useProgress } from '../progress';
 
 const MODULES: { id: RouteId; title: string; text: string; state: string }[] = [
   { id: 'academia', title: 'Academia', text: 'Qué es un robot, tipos, sensores y control; después, cinemática y manipuladores.', state: 'Disponible' },
-  { id: 'laboratorio', title: 'Laboratorio', text: 'Brazos 2R, 3R, SCARA, cartesiano y EPSON C3: directa, inversa y singularidades.', state: 'Disponible' },
+  { id: 'laboratorio', title: 'Laboratorio', text: '2R, 3R, SCARA, cartesiano, EPSON C3 y Delta invertido clásico, con medidas editables.', state: 'Disponible' },
   { id: 'explorador', title: 'Arquitecturas', text: 'Diez arquitecturas con su modelo y su versión prevista.', state: 'Catálogo' },
   { id: 'mis-robots', title: 'Mis robots', text: 'BRAD-4 y tus brazos 2R guardados.', state: 'Parcial' },
   { id: 'evaluacion', title: 'Evaluación', text: 'Preguntas y retos con figura que se corrigen solos.', state: 'Disponible' },
@@ -74,11 +75,13 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <section className="card featured brad-strip">
         <div>
           <h2>{BRAD4.name}</h2>
-          <p>Tu proyecto de grado tiene prioridad. Su modelo se escribirá con el esquema mecánico real: hoy faltan
+          <p>Tu proyecto de grado tiene prioridad. Se basa en el GUS Simpson, que ya está en el laboratorio. De tu robot faltan
             {' '}{pendingCount(BRAD4)} datos.</p>
         </div>
         <button className="btn" onClick={() => go('mis-robots')}>Ver qué falta</button>
       </section>
+
+      <PaletteCard />
     </div>
   );
 }
