@@ -28,7 +28,7 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
     <div className="page">
       <header className="page-head">
         <h1>Mis robots</h1>
-        <p className="lede">Tus diseños. El Delta invertido ya se puede mover en el laboratorio; sus medidas reales esperan el esquema mecánico.</p>
+        <p className="lede">Tus diseños. BRAD-4 espera su esquema mecánico antes de tener matemáticas.</p>
       </header>
 
       <article className="card featured brad">
@@ -42,6 +42,7 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
           <li>Motores: cerca de la base</li>
           <li>Espacio de trabajo: hacia arriba</li>
           <li>Brazos: {BRAD4.concept.arms}</li>
+          <li>Basado en: {BRAD4.concept.basedOn}</li>
         </ul>
         <div className="scroll">
           <table className="stack">
@@ -57,8 +58,8 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
             </tbody>
           </table>
         </div>
-        <p>Mientras tanto, el laboratorio tiene un Delta invertido general: escribe ahí tus medidas y prueba su cinemática.</p>
-        <button className="btn" onClick={() => { void storage.save(LAB_ARCH_KEY, 'delta-inverted').finally(() => go('laboratorio')); }}>Abrir en el laboratorio</button>
+        <p>El laboratorio tiene un Delta invertido clásico para comparar. Sus brazos son distintos a los de BRAD-4, así que sus resultados no sirven para tu robot.</p>
+        <button className="btn" onClick={() => { void storage.save(LAB_ARCH_KEY, 'delta-inverted').finally(() => go('laboratorio')); }}>Abrir el Delta clásico</button>
         <h3>Preguntas abiertas</h3>
         <ul>{BRAD4.openQuestions.map((q) => <li key={q}>{q}</li>)}</ul>
       </article>

@@ -15,7 +15,7 @@ import { useProgress } from '../progress';
 
 const MODULES: { id: RouteId; title: string; text: string; state: string }[] = [
   { id: 'academia', title: 'Academia', text: 'Qué es un robot, tipos, sensores y control; después, cinemática y manipuladores.', state: 'Disponible' },
-  { id: 'laboratorio', title: 'Laboratorio', text: '2R, 3R, SCARA, cartesiano, EPSON C3 y Delta invertido, con medidas editables.', state: 'Disponible' },
+  { id: 'laboratorio', title: 'Laboratorio', text: '2R, 3R, SCARA, cartesiano, EPSON C3 y Delta invertido clásico, con medidas editables.', state: 'Disponible' },
   { id: 'explorador', title: 'Arquitecturas', text: 'Diez arquitecturas con su modelo y su versión prevista.', state: 'Catálogo' },
   { id: 'mis-robots', title: 'Mis robots', text: 'BRAD-4 y tus brazos 2R guardados.', state: 'Parcial' },
   { id: 'evaluacion', title: 'Evaluación', text: 'Preguntas y retos con figura que se corrigen solos.', state: 'Disponible' },
@@ -75,8 +75,8 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <section className="card featured brad-strip">
         <div>
           <h2>{BRAD4.name}</h2>
-          <p>Tu proyecto de grado tiene prioridad. Ya puedes mover un Delta invertido con tus medidas en el laboratorio. Al modelo real de
-            BRAD-4 le faltan {pendingCount(BRAD4)} datos.</p>
+          <p>Tu proyecto de grado tiene prioridad. Se basa en el GUS Simpson y tendrá un modelo propio. Hoy le faltan
+            {' '}{pendingCount(BRAD4)} datos.</p>
         </div>
         <button className="btn" onClick={() => go('mis-robots')}>Ver qué falta</button>
       </section>

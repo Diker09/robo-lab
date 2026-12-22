@@ -91,13 +91,13 @@ export const ARCHITECTURES: readonly ArchitectureInfo[] = [
   },
   {
     id: 'delta-inverted',
-    name: 'Delta invertido',
+    name: 'Delta invertido clásico',
     family: 'parallel',
     dof: 3,
     status: 'available',
     plannedVersion: '0.6.4',
     model: 'Tres brazos rotativos a 120° con antebrazos en paralelogramo; IK cerrada por brazo, FK por intersección de tres esferas, jacobiano 3×3',
-    summary: 'Modelo general con medidas editables. Las medidas reales de BRAD-4 siguen pendientes de su esquema mecánico.',
+    summary: 'El Delta de paralelogramos montado hacia arriba, con medidas editables. BRAD-4 es distinto: se basa en el GUS Simpson y su modelo está pendiente.',
     engine: 'src/core/kinematics/deltaInverted.ts',
   },
   {

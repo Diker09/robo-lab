@@ -49,7 +49,8 @@ con diferencias finitas y casos fuera de alcance.
   `features/lab/dimensions.tsx`, que valida con el `validateParams` de su motor. Si se cambian las del EPSON C3, la nota
   dice que ya no es el robot real; sus rangos de giro no se editan. Estas claves no entran todavía en el respaldo.
 - Delta invertido (0.6.4): `kinematics/deltaInverted.ts` supone tres brazos rotativos a 120° y antebrazos en
-  paralelogramo. Las medidas iniciales son de ejemplo. No es el modelo de BRAD-4: `robots/brad4.ts` sigue en `pending`
+  paralelogramo. Las medidas iniciales son de ejemplo. No es el modelo de BRAD-4, que según su autor se basa en el
+  GUS Simpson de Nicholas Seward (otros brazos, otro motor): `robots/brad4.ts` sigue en `pending`
   hasta tener su esquema mecánico con su fuente.
 - Laboratorio: selector 2R · Delta invertido · 3R · SCARA · Cartesiano · EPSON C3 (se guarda en `lab.arch`). El 2R tiene vista 2D y 3D con los
   mismos datos. Cada vista lleva su nota de qué modela y que no es una simulación física.

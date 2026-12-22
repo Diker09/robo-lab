@@ -8,7 +8,7 @@ import { LabScara } from './LabScara';
 
 export const LAB_ARCHES = [
   { id: 'serial-2r', label: '2R planar', lede: 'Mueve las articulaciones o toca un punto (vista 2D) para que el motor calcule la cinemática inversa.' },
-  { id: 'delta-inverted', label: 'Delta invertido', lede: 'Tres brazos desde el suelo mueven una plataforma que no gira. Pon las medidas de tu robot y prueba su directa y su inversa.' },
+  { id: 'delta-inverted', label: 'Delta invertido clásico', lede: 'Tres brazos con paralelogramos mueven desde el suelo una plataforma que no gira. BRAD-4 es distinto: se basa en el GUS Simpson.' },
   { id: 'serial-3r', label: '3R planar', lede: 'Tres eslabones en un plano: posición y orientación del efector, con dos ramas de solución.' },
   { id: 'scara', label: 'SCARA', lede: 'Dos giros horizontales, un eje vertical y el giro de la herramienta.' },
   { id: 'cartesian', label: 'Cartesiano', lede: 'Tres ejes lineales ortogonales: la cinemática más simple, para comparar.' },

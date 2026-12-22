@@ -1,6 +1,8 @@
 /**
  * Delta invertido de tres brazos rotativos: base en el suelo, plataforma móvil por encima.
  *
+ * No es el modelo de BRAD-4, que se basa en el GUS Simpson y tiene otros brazos; ese necesita su propio motor.
+ *
  * Topología (la del Delta clásico, montada hacia arriba):
  *  - Tres motores en un círculo de radio R, a 0°, 120° y 240°, con el eje tangente a ese círculo.
  *  - Cada motor mueve un brazo de longitud L en su plano radial. θ se mide desde la horizontal: 0 apunta hacia fuera,

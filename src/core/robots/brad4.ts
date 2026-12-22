@@ -20,6 +20,8 @@ export interface DeltaInvertedSpec {
     motorsLocation: 'near-base';
     workspaceDirection: 'upward';
     arms: 3;
+    /** Diseño en el que se basa, según el autor del proyecto. No es un Delta clásico de paralelogramos. */
+    basedOn: string;
   };
   params: Record<string, { label: string; value: ParamValue }>;
   openQuestions: string[];
@@ -36,6 +38,7 @@ export const BRAD4: DeltaInvertedSpec = {
     motorsLocation: 'near-base',
     workspaceDirection: 'upward',
     arms: 3,
+    basedOn: 'GUS Simpson, de Nicholas Seward (RepRap)',
   },
   params: {
     baseRadius: { label: 'Radio de la base (centro → eje de cada motor)', value: pending('Plano de la base') },
@@ -47,8 +50,9 @@ export const BRAD4: DeltaInvertedSpec = {
     jointLimits: { label: 'Rango de giro de cada motor', value: pending('Datos del actuador y topes mecánicos') },
   },
   openQuestions: [
-    '¿El antebrazo es un paralelogramo con rótulas o una barra simple con junta universal?',
-    '¿Los brazos accionados son rotativos (servo/motor) o lineales?',
+    '¿Qué articulaciones tiene cada brazo, de la base a la plataforma, y hacia dónde apunta cada eje?',
+    '¿Qué mueve cada motor: el hombro, el codo o la distancia entre hombro y plataforma?',
+    '¿La plataforma gira al desplazarse?',
     '¿Dónde se ubica el origen del sistema de coordenadas y hacia dónde apunta Z?',
     '¿Qué carga y qué área de trabajo debe cubrir el efector?',
   ],

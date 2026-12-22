@@ -32,7 +32,7 @@ describe('pantallas', () => {
     ['Laboratorio Delta invertido', () => <LabDelta />, 'radio de la plataforma'],
     ['Medidas del 3R', () => <Lab3R />, 'Restablecer'],
     ['Laboratorio Epson C3', () => <LabEpson />, 'EPSON C3-A601S'],
-    ['Arquitecturas', () => <Explorer go={go} />, 'medidas reales de BRAD-4 siguen'],
+    ['Arquitecturas', () => <Explorer go={go} />, 'BRAD-4 es distinto'],
     ['Mis robots', () => <MyRobots go={go} />, 'Exportar'],
     ['Evaluación', () => <Evaluation />, 'Comprobar'],
     ['Evaluación (curso de manipuladores)', () => <Evaluation />, 'Centro de la muñeca'],

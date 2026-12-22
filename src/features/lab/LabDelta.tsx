@@ -68,9 +68,9 @@ export function LabDelta() {
       <section className="lab-canvas card">
         <View3D model={modelDelta(p, pose, target)} label={`Delta invertido con los motores en ${angles.map(f1).join(', ')} grados`} />
         <ModelNote>
-          Visualización cinemática (solo geometría) de un Delta invertido de tres brazos rotativos a 120°, con antebrazos en
+          Visualización cinemática (solo geometría) de un Delta clásico invertido, de tres brazos rotativos a 120°, con antebrazos en
           paralelogramo. No es una simulación física: no incluye masas, pares, topes de los motores, ángulo de las rótulas ni
-          choques. {sameDims(p, PARAMS_DELTA) ? 'Las medidas son de ejemplo, no las de BRAD-4: pon las tuyas en «Medidas».' : 'Usa las medidas que has puesto.'}
+          choques. No es el modelo de BRAD-4, que se basa en el GUS Simpson. {sameDims(p, PARAMS_DELTA) ? 'Las medidas son de ejemplo.' : 'Usa las medidas que has puesto.'}
         </ModelNote>
       </section>
       <section className="lab-panel">
