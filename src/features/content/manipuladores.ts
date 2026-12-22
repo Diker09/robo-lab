@@ -20,6 +20,7 @@ import {
 import { EPSON_C3 } from '../../core/robots/epsonC3';
 import { cubicAt, cubicCoefficients, quinticPeakVelocity } from '../../core/trajectory/polynomial';
 import { EX } from './exerciseData';
+import { introCourse } from './introduccion';
 import { PACK_FORMAT, PACK_VERSION, type ContentPack, type PackCourse, type PackExercise, type PackField } from './pack';
 
 const mm = (m: number) => m * 1000;
@@ -479,13 +480,13 @@ function course(): PackCourse {
   };
 }
 
-/** El curso propio como paquete (no se guarda: se construye al cargar la app). */
-export function buildManipulatorsPack(): ContentPack {
+/** Los cursos propios como paquete (no se guarda: se construye al cargar la app). */
+export function buildOwnPack(): ContentPack {
   return {
     format: PACK_FORMAT,
     version: PACK_VERSION,
     id: 'robolab',
     title: 'Cursos de ROBO LAB',
-    courses: [course()],
+    courses: [introCourse(), course()],
   };
 }

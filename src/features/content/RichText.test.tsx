@@ -2,24 +2,24 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Tex } from '../../ui/Tex';
-import { buildManipulatorsPack } from './manipuladores';
+import { buildOwnPack } from './manipuladores';
 import { Blocks, RichText } from './RichText';
 
-const course = buildManipulatorsPack().courses[0];
+const { courses } = buildOwnPack();
 
 describe('dibujo del contenido', () => {
   it('la prueba detecta una fórmula rota', () => {
     expect(renderToString(<Tex math={'\\frac{1}{'} />)).toContain('katex-error');
   });
 
-  it.each(course.lessons.map((l) => [l.id, l] as const))('lección %s sin errores de KaTeX', (_id, l) => {
+  it.each(courses.flatMap((c) => c.lessons.map((l) => [`${c.id}/${l.id}`, l] as const)))('lección %s sin errores de KaTeX', (_id, l) => {
     const html = renderToString(<Blocks blocks={l.blocks} />);
     expect(html).not.toContain('katex-error');
     expect(html).not.toContain('NaN');
   });
 
   it('enunciados y fórmulas de apoyo de los ejercicios sin errores de KaTeX', () => {
-    for (const e of course.exercises) {
+    for (const e of courses.flatMap((c) => c.exercises)) {
       const html = renderToString(<><RichText text={e.statement} />{e.hint && <Tex math={e.hint} />}</>);
       expect(html, e.id).not.toContain('katex-error');
       expect(html, e.id).not.toContain('NaN');

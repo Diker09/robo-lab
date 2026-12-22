@@ -64,6 +64,20 @@ describe('paquetes de contenido', () => {
     expect(() => validatePack(bad5)).toThrow(/type/);
   });
 
+  it('opción múltiple: exige dos opciones distintas y una respuesta que exista', () => {
+    const withChoice = (choice: object, extra: object = {}) => {
+      const p = structuredClone(minimal());
+      p.courses[0].exercises = [{ id: 'q', title: 'Q', statement: '¿?', choice, ...extra }] as never;
+      return () => validatePack(p);
+    };
+    const good = { options: ['sí', 'no'], answer: 1, explain: 'Porque no.' };
+    expect(withChoice(good)().courses[0].exercises[0].choice).toEqual(good);
+    expect(withChoice({ options: ['sí'], answer: 0 })).toThrow(/dos opciones/);
+    expect(withChoice({ options: ['sí', 'sí'], answer: 0 })).toThrow(/repetido/);
+    for (const answer of [2, -1, 0.5]) expect(withChoice({ options: ['a', 'b'], answer })).toThrow(/answer/);
+    expect(withChoice(good, { fields: [{ key: 'r', label: 'r', unit: '', expected: 4, tolerance: 0.1 }] })).toThrow(/no ambos/);
+  });
+
   it('acepta imágenes incrustadas y rechaza direcciones externas, SVG e imágenes sin descripción', () => {
     const withImage = (img: object) => {
       const p = structuredClone(minimal());

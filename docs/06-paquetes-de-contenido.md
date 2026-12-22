@@ -5,7 +5,7 @@ con el formato `robolab-contenido`. Hay dos clases:
 
 | Clase | Dónde vive | Quién lo ve |
 |---|---|---|
-| Curso propio (`src/features/content/manipuladores.ts`) | En el repositorio | Cualquiera que abra la app |
+| Cursos propios (`introduccion.ts` y `manipuladores.ts`, en `src/features/content/`) | En el repositorio | Cualquiera que abra la app |
 | Paquete privado (archivo `.json`) | Solo en el dispositivo donde se importa (IndexedDB, clave `content.packs`) | Solo ese dispositivo |
 
 El repositorio es público y la app se publica en GitHub Pages. Por eso **el texto de libros con derechos de autor
@@ -65,8 +65,8 @@ Bloques (`blocks`, `data` y `solution`):
 En cualquier texto, lo que va entre `$…$` se dibuja como fórmula; `\$` es un signo de dólar. El texto nunca se
 interpreta como HTML.
 
-`data` son bloques que completan el enunciado (una matriz, una tabla) y se ven siempre. Un ejercicio necesita `fields` (se comprueba con la tolerancia de cada campo), `solution` (se autoevalúa: se ve la
-solución y se marca como resuelto) o ambos. Los ids de paquete, curso, lección y ejercicio usan minúsculas,
+`data` son bloques que completan el enunciado (una matriz, una tabla) y se ven siempre. Un ejercicio necesita `fields` (se comprueba con la tolerancia de cada campo), `choice` (opción múltiple: `{ "options": ["…", "…"], "answer": 0, "explain": "…" }`, de 2 a 8 opciones, `answer` desde 0; no se mezcla con `fields`), `solution` (se autoevalúa: se ve la
+solución y se marca como resuelto) o una combinación. Los ids de paquete, curso, lección y ejercicio usan minúsculas,
 números, `.`, `-` y `_`; las claves de campo, letras sin tilde, números y `_`. El id `robolab` está reservado.
 
 Límites: 4 MB por archivo, 20 paquetes, 30 cursos por paquete, 400 lecciones o ejercicios por curso. La validación

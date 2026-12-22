@@ -2,7 +2,7 @@
  * Paquetes de contenido: cursos con lecciones y ejercicios en un archivo JSON.
  *
  * Sirven para dos cosas:
- * - El curso propio de la app (`manipuladores.ts`) se escribe en este mismo formato.
+ * - Los cursos propios de la app (`introduccion.ts`, `manipuladores.ts`) se escriben en este mismo formato.
  * - Un paquete privado se importa desde un archivo y se guarda solo en el dispositivo
  *   (IndexedDB, clave `content.packs`). Nunca se sube al repositorio ni a GitHub Pages,
  *   y no entra en los respaldos.
@@ -18,13 +18,14 @@
  *     "courses": [{
  *       "id": "posicion", "title": "…", "summary": "…",     (summary opcional)
  *       "lessons":   [{ "id", "title", "minutes"?, "ref"?, "blocks": [Bloque] }],
- *       "exercises": [{ "id", "title", "ref"?, "statement", "data"?: [Bloque], "hint"?, "fields"?: [Campo], "solution"?: [Bloque] }]
+ *       "exercises": [{ "id", "title", "ref"?, "statement", "data"?: [Bloque], "hint"?, "fields"?: [Campo], "choice"?: Opciones, "solution"?: [Bloque] }]
  *     }]
  *   }
  *
  *   Bloque: { "type": "p" | "note" | "pre", "text" }  ·  { "type": "math", "tex" }
  *           { "type": "list", "items": [texto] }  ·  { "type": "table", "head"?: [texto], "rows": [[texto]] }
  *           { "type": "image", "src": "data:image/png;base64,…", "alt", "caption"? }  (PNG, JPEG o WebP incrustado)
+ *   Opciones: { "options": [texto], "answer": índice desde 0, "explain"?: texto }  (una sola correcta)
  *   Campo:  { "key", "label", "unit", "expected", "tolerance" }
  *
  * En los textos, lo que va entre $…$ se dibuja como fórmula (KaTeX); el resto es texto plano.
@@ -43,6 +44,7 @@ export const MAX_COURSES = 30;
 export const MAX_ITEMS = 400;
 export const MAX_BLOCKS = 200;
 export const MAX_FIELDS = 12;
+export const MAX_OPTIONS = 8;
 export const MAX_TEXT = 8000;
 export const MAX_TITLE = 160;
 export const MAX_IMAGE_CHARS = 1_500_000;
@@ -64,6 +66,14 @@ export interface PackField {
   tolerance: number;
 }
 
+/** Pregunta de opción múltiple con una sola respuesta. */
+export interface PackChoice {
+  options: string[];
+  /** Posición de la correcta, desde 0. */
+  answer: number;
+  explain?: string;
+}
+
 export interface PackLesson {
   id: string;
   title: string;
@@ -82,6 +92,7 @@ export interface PackExercise {
   /** Fórmula LaTeX de apoyo. */
   hint?: string;
   fields?: PackField[];
+  choice?: PackChoice;
   solution?: Block[];
 }
 
@@ -211,6 +222,19 @@ function field(v: unknown, path: string): PackField {
   };
 }
 
+function choice(v: unknown, path: string): PackChoice {
+  const c = obj(v, path);
+  const options = arr(c.options, `${path}.options`, MAX_OPTIONS).map((o, i) => str(o, `${path}.options[${i}]`, 600));
+  if (options.length < 2) fail(`${path}.options`, 'necesita al menos dos opciones');
+  unique(options, `${path}.options`);
+  const answer = num(c.answer, `${path}.answer`);
+  if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) fail(`${path}.answer`, 'debe señalar una de las opciones, desde 0');
+  const out: PackChoice = { options, answer };
+  const explain = optStr(c.explain, `${path}.explain`, MAX_TEXT);
+  if (explain !== undefined) out.explain = explain;
+  return out;
+}
+
 function lesson(v: unknown, path: string): PackLesson {
   const l = obj(v, path);
   const out: PackLesson = { id: id(l.id, `${path}.id`), title: str(l.title, `${path}.title`, MAX_TITLE), blocks: blocks(l.blocks, `${path}.blocks`) };
@@ -239,9 +263,13 @@ function exercise(v: unknown, path: string): PackExercise {
     out.fields = arr(e.fields, `${path}.fields`, MAX_FIELDS).map((f, i) => field(f, `${path}.fields[${i}]`));
     unique(out.fields.map((f) => f.key), `${path}.fields`);
   }
+  if (e.choice !== undefined) {
+    if (out.fields?.length) fail(path, 'usa campos u opciones, no ambos');
+    out.choice = choice(e.choice, `${path}.choice`);
+  }
   if (e.data !== undefined) out.data = blocks(e.data, `${path}.data`);
   if (e.solution !== undefined) out.solution = blocks(e.solution, `${path}.solution`);
-  if (!out.fields?.length && !out.solution?.length) fail(path, 'necesita campos para comprobar o una solución');
+  if (!out.fields?.length && !out.choice && !out.solution?.length) fail(path, 'necesita campos para comprobar o una solución, u opciones');
   return out;
 }
 
