@@ -36,7 +36,7 @@ function Engine({ m }: { m: SceneModel }) {
   const px = (p: { x: number; y: number }): Px => [W / 2 + (p.x - (x0 + x1) / 2) * k, H / 2 - (p.y - (y0 + y1) / 2) * k];
   return (
     <>
-      {rings.map((r, i) => <Path key={i} pts={r.map(px)} color={C.link} w={1.2} opacity={0.6} fill={i === 0 ? 'rgb(243 207 31/.08)' : '#161517'} />)}
+      {rings.map((r, i) => <Path key={i} pts={r.map(px)} color={C.link} w={1.2} opacity={0.6} fill={i === 0 ? 'color-mix(in srgb,var(--yellow) 8%,transparent)' : C.bg} />)}
       {m.links.map((l, i) => <Link key={i} a={px(iso(l.from))} b={px(iso(l.to))} color={COLOR[l.kind]} w={WIDTH[l.kind]} />)}
       {m.joints.filter((j) => j.kind !== 'axial').map((j, i) => <Pivot key={i} at={px(iso(j.at))} r={5} />)}
       <Dot at={px(iso(m.effector))} r={4} />
@@ -66,7 +66,7 @@ const SCHEMES: Partial<Record<string, () => ReactNode>> = {
     <g transform="rotate(-42 176 72)">
       <rect x={140} y={44} width={76} height={56} rx={10} fill={C.link} stroke={C.ink} strokeWidth={1.5} />
       <rect x={160} y={32} width={34} height={12} rx={4} fill={C.accent} /><rect x={160} y={100} width={34} height={12} rx={4} fill={C.accent} />
-      <Line a={[177, 38]} b={[177, 106]} color="#161517" w={2} /><circle cx={206} cy={72} r={5} fill="#161517" />
+      <Line a={[177, 38]} b={[177, 106]} color={C.bg} w={2} /><circle cx={206} cy={72} r={5} fill={C.bg} />
     </g>
   </>,
   custom: () => <>

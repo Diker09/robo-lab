@@ -21,6 +21,7 @@ const go = () => {};
 describe('pantallas', () => {
   it.each([
     ['Inicio', () => <Dashboard go={go} />, 'Abrir el laboratorio'],
+    ['Inicio (colores)', () => <Dashboard go={go} />, 'Tus colores'],
     ['Academia', () => <Academy go={go} />, 'Cinemática directa del brazo 2R'],
     ['Laboratorio', () => <Lab />, 'No es una simulación física'],
     ['Laboratorio 2R', () => <Lab2R />, 'Vista 3D'],

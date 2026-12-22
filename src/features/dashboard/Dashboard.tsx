@@ -7,6 +7,7 @@ import { buildExercises } from '../../core/assessment/exercises2r';
 import { Icon } from '../../ui/Icon';
 import { ArmView } from '../../ui/ArmView';
 import { AVAILABLE_LESSONS } from '../academy/lessons';
+import { PaletteCard } from '../appearance/PaletteCard';
 import { progressId } from '../content/pack';
 import { useAllPacks } from '../content/useContent';
 import { DEFAULT_PARAMS } from '../lab/labState';
@@ -79,6 +80,8 @@ export function Dashboard({ go }: { go: (r: RouteId) => void }) {
         </div>
         <button className="btn" onClick={() => go('mis-robots')}>Ver qué falta</button>
       </section>
+
+      <PaletteCard />
     </div>
   );
 }

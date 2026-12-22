@@ -14,22 +14,24 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mix } from '../../core/color';
 import type { Vec3 } from '../../core/math/vec3';
+import { currentPalette, stageColors } from '../appearance/palette';
 import { toThree, type LinkKind, type SceneJoint, type SceneModel } from './sceneModel';
 
-/** Escena siempre sobre fondo oscuro (#161517) en ambos temas: amarillo y rosa de la paleta de ROBO LAB. */
+/** Escena siempre sobre fondo oscuro en ambos temas. Fondo, eslabones y acento salen de la paleta en uso. */
 const SCENE = {
-  bg: '#161517',
-  link: '#F3CF1F',
-  accent: '#FF2A95',
+  get bg() { return stageColors(currentPalette()).bg; },
+  get link() { return stageColors(currentPalette()).link; },
+  get accent() { return stageColors(currentPalette()).accent; },
   column: '#A5A196',
   frame: '#77747C',
   housing: '#3B393F',
-  floor: '#26252A',
+  get floor() { return mix(this.bg, '#FFFFFF', 0.07); },
   joint: '#F5EFD6',
   base: '#6E6A62',
   gridMain: '#5A585E',
-  workspace: '#F3CF1F',
+  get workspace() { return this.link; },
   ok: '#5FD49A',
   axes: ['#E4572E', '#5FD49A', '#4EA8FF'] as const,
 };
@@ -70,7 +72,7 @@ const along = (p: Vec3, d: Vec3, t: number): Vec3 => ({ x: p.x + d.x * t, y: p.y
 /** Texturas de las etiquetas, una por texto y color: se crean una vez y se reutilizan. */
 const labelCache = new Map<string, THREE.CanvasTexture>();
 function labelTexture(text: string, color: string): THREE.CanvasTexture {
-  const key = `${text}|${color}`;
+  const key = `${text}|${color}|${SCENE.bg}`;
   let tex = labelCache.get(key);
   if (!tex) {
     const c = document.createElement('canvas');

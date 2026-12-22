@@ -14,7 +14,8 @@ export type Px = readonly [number, number];
 export type Project = (v: { x: number; y: number }) => Px;
 
 export const FIG_W = 480;
-export const C = { ink: '#F5EFD6', muted: '#B8B09A', link: '#F3CF1F', accent: '#FF2A95', ask: '#FF7DBE', ok: '#5FD49A', x: '#FF7A5C', y: '#5FD49A', z: '#6DB8FF', metal: '#8E8A80', faint: '#4A484D' };
+/** Fondo, eslabón y acento siguen la paleta del usuario (tokens de lienzo en styles.css); el resto es fijo. */
+export const C = { ink: '#F5EFD6', muted: '#B8B09A', link: 'var(--yellow)', accent: 'var(--pink)', ask: 'var(--ask)', bg: 'var(--black)', box: 'var(--dark-raise)', ok: '#5FD49A', x: '#FF7A5C', y: '#5FD49A', z: '#6DB8FF', metal: '#8E8A80', faint: '#4A484D' };
 const FONT = 17;
 
 /** `box` = [xmín, ymín, xmáx, ymáx]. La escala es igual en los dos ejes salvo que se pida `stretch` (gráficas). */
@@ -120,7 +121,7 @@ export function Dot({ at, r = 6, color = C.accent }: { at: Px; r?: number; color
 }
 
 export function Pivot({ at, r = 9 }: { at: Px; r?: number }) {
-  return <circle cx={n(at[0])} cy={n(at[1])} r={r} fill="#161517" stroke={C.ink} strokeWidth={3} />;
+  return <circle cx={n(at[0])} cy={n(at[1])} r={r} fill={C.bg} stroke={C.ink} strokeWidth={3} />;
 }
 
 /** Suelo rayado bajo un punto. */
@@ -139,7 +140,7 @@ export function Link({ a, b, color = C.link, w = 13, ghost }: { a: Px; b: Px; co
   if (ghost) return <Line a={a} b={b} color={color} w={w * 0.4} dash opacity={0.75} />;
   return (
     <g>
-      <Line a={a} b={b} color="#161517" w={w + 5} />
+      <Line a={a} b={b} color={C.bg} w={w + 5} />
       <Line a={a} b={b} color={color} w={w} />
       <Line a={shift(a, 0, -w * 0.2)} b={shift(b, 0, -w * 0.2)} color="#FFFFFF" w={w * 0.16} opacity={0.4} />
     </g>

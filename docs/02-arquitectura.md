@@ -110,6 +110,13 @@ amarillo da 2.3:1, así que nunca se usa como texto sobre amarillo (para eso exi
 2D y 3D usan siempre fondo negro con eslabones amarillos y rosa, en ambos temas. Tema oscuro: fondo negro, amarillo
 como color principal. Íconos de la PWA regenerados con la paleta.
 
+**Colores del usuario (0.6.3).** En Inicio, «Tus colores» admite tres hex que ocupan los papeles 60 / 30 / 10 (clave
+`palette` del almacén). `src/features/appearance/palette.ts` calcula los tokens y los escribe en `:root`: los tres colores
+van exactos en fondos y rellenos, y los textos y trazos se aclaran u oscurecen solo si no llegan a 4.5:1. Los lienzos
+siguen siendo oscuros aunque el segundo color sea claro. Con la paleta original no se sustituye nada. Las figuras no
+deben escribir amarillo, negro o rosa a mano: usan `C.link`, `C.bg` y `C.accent`. Los íconos instalados no cambian, y
+la paleta no entra todavía en el respaldo.
+
 ## Pedagogía
 Ciclo por tema: **lección** (concepto + ecuación) → **laboratorio** (manipular y ver la ecuación en acción) →
 **reto** (calcular y comprobar contra el motor). Progreso guardado por lección y por reto.

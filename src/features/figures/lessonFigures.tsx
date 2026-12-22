@@ -7,7 +7,7 @@ import { Arc, Arrow, C, Dot, Fig, Ground, Label, Line, Link, Path, Pivot, shift,
 const Px480 = ({ h, title, children }: { h: number; title: string; children: ReactNode }) => (
   <Fig box={[0, 0, 480, h]} title={title}>{() => children}</Fig>
 );
-const DARK = '#2A292D';
+const DARK = C.box;
 
 function Box({ x, y, w, h = 48, text, sub, color = C.ink }: { x: number; y: number; w: number; h?: number; text: string; sub?: string; color?: string }) {
   return (
@@ -87,7 +87,7 @@ function moviles() {
   return (
     <Px480 h={250} title="Tres bases móviles vistas desde arriba: diferencial, que avanza y gira; Ackermann, con ruedas delanteras que se orientan; y omnidireccional, que también va de lado.">
       {body(80)}{wheel(42, 116)}{wheel(118, 116)}<Dot at={[80, 82]} r={5} color={C.ink} />
-      <Arrow a={[80, 60]} b={[80, 24]} color={C.ok} w={3} /><Arc c={[80, 116]} r={24} from={-40} to={220} color="#161517" w={3} />
+      <Arrow a={[80, 60]} b={[80, 24]} color={C.ok} w={3} /><Arc c={[80, 116]} r={24} from={-40} to={220} color={C.bg} w={3} />
       {body(240)}{wheel(204, 88, 24)}{wheel(276, 88, 24)}{wheel(204, 146)}{wheel(276, 146)}
       <Path pts={[[240, 60], [244, 46], [252, 36]]} color={C.ok} w={3} /><Arrow a={[250, 38]} b={[272, 20]} color={C.ok} w={3} />
       {body(400)}{wheel(364, 88, 0, true)}{wheel(436, 88, 0, true)}{wheel(364, 146, 0, true)}{wheel(436, 146, 0, true)}
@@ -212,7 +212,7 @@ const modelos = () => (
 
 const control = () => (
   <Px480 h={200} title="Lazo cerrado: la referencia menos la medida da el error, que entra al controlador; este manda al robot y el sensor devuelve la medida.">
-    <Label at={[30, 48]}>pedido</Label><Arrow a={[10, 70]} b={[60, 70]} /><circle cx={74} cy={70} r={14} fill="#161517" stroke={C.ink} strokeWidth={2} /><Label at={[54, 96]}>−</Label>
+    <Label at={[30, 48]}>pedido</Label><Arrow a={[10, 70]} b={[60, 70]} /><circle cx={74} cy={70} r={14} fill={C.bg} stroke={C.ink} strokeWidth={2} /><Label at={[54, 96]}>−</Label>
     <Arrow a={[88, 70]} b={[136, 70]} /><Label at={[110, 50]} color={C.ask}>error</Label>
     <Box x={136} y={46} w={120} text="Controlador" color={C.link} /><Arrow a={[256, 70]} b={[302, 70]} />
     <Box x={302} y={46} w={100} text="Robot" color={C.accent} /><Arrow a={[402, 70]} b={[472, 70]} /><Label at={[444, 48]}>real</Label>
