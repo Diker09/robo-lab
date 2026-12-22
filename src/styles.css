@@ -78,6 +78,7 @@ button{font:inherit;color:inherit}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .badge{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .badge-available{background:var(--pri);color:var(--pri-ink)}
+.featured .badge-available{background:var(--yellow);color:var(--black)}
 .badge-planned{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
 .badge-waiting-data{background:var(--acc);color:var(--acc-ink)}
 .note{font-size:14px;color:var(--muted);border-left:4px solid var(--acc);padding-left:10px;margin:10px 0 0}
@@ -155,7 +156,7 @@ input[type=range]:active{accent-color:var(--acc)}
 .readout dt{color:var(--muted)}.readout dd{margin:0;text-align:right}
 .meter-bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:6px}
 .meter-bar div{height:100%;background:var(--pri)}.meter-bar div.low{background:var(--acc)}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.row2{align-items:end;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 .field input{font:16px var(--mono);color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;min-height:44px;padding:0 12px}
 .field.correct input{border-color:var(--ok);background:var(--ok-soft)}

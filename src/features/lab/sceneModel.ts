@@ -7,6 +7,7 @@
  * está en toThree().
  */
 import * as cart from '../../core/kinematics/cartesian';
+import * as delta from '../../core/kinematics/deltaInverted';
 import * as scara from '../../core/kinematics/scara';
 import * as s2r from '../../core/kinematics/serial2r';
 import * as s3r from '../../core/kinematics/serial3r';
@@ -14,7 +15,8 @@ import * as s6r from '../../core/kinematics/serial6r';
 import { column, positionOf } from '../../core/math/homogeneous';
 import type { Vec3 } from '../../core/math/vec3';
 
-export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool';
+/** 'rod': barra fina, como las dos de un paralelogramo. */
+export type LinkKind = 'link' | 'link-accent' | 'column' | 'frame' | 'tool' | 'rod';
 /** 'axial': giro alrededor del propio eslabón (J4 y J6 de un 6R); se dibuja como un anillo. */
 export type JointKind = 'revolute' | 'prismatic' | 'base' | 'axial';
 
@@ -168,6 +170,31 @@ export function modelCartesian(p: cart.CartesianParams, q: cart.JointsCartesian,
     extent: Math.max(span, top),
     frame: { center: p3((min.x + max.x) / 2, (min.y + max.y) / 2, top * 0.5), radius: 0.5 * Math.hypot(x1 - x0, max.y - min.y, top) },
     floor: 0,
+  };
+}
+
+export function modelDelta(p: delta.DeltaParams, pose: delta.PoseDelta, target?: { at: Vec3; ok: boolean }): SceneModel {
+  const reach = delta.maxHeight(p);
+  const extent = Math.max(p.R + p.L, reach) * 0.85;
+  // Separación entre las dos barras de cada antebrazo: solo dibujo, no cambia la cinemática.
+  const w = Math.min(0.035 * extent, 0.6 * p.r);
+  const side = (at: Vec3, i: number, k: number): Vec3 => p3(at.x + delta.TANGENT[i].x * w * k, at.y + delta.TANGENT[i].y * w * k, at.z);
+  const links: SceneLink[] = [];
+  const joints: SceneJoint[] = [{ at: p3(0, 0, 0), kind: 'base', axis: Z }];
+  pose.motors.forEach((m, i) => {
+    const [e, u] = [pose.elbows[i], pose.wrists[i]];
+    links.push({ from: p3(0, 0, 0), to: m, kind: 'column' }, { from: m, to: e, kind: 'link' });
+    for (const k of [-1, 1]) links.push({ from: side(e, i, k), to: side(u, i, k), kind: 'rod' });
+    links.push({ from: side(e, i, -1), to: side(e, i, 1), kind: 'tool' }, { from: side(u, i, -1), to: side(u, i, 1), kind: 'tool' });
+    links.push({ from: u, to: pose.effector, kind: 'tool' }, { from: u, to: pose.wrists[(i + 1) % 3], kind: 'tool' });
+    joints.push({ at: m, kind: 'revolute', axis: delta.TANGENT[i], label: `θ${'₁₂₃'[i]}` });
+  });
+  return {
+    links, joints, effector: pose.effector, target,
+    workspace: { kind: 'none' },
+    extent,
+    frame: { center: p3(0, 0, reach * 0.45), radius: Math.max(p.R + p.L, reach * 0.62) },
+    floor: -0.09 * extent,
   };
 }
 

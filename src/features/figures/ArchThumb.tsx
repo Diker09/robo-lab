@@ -1,12 +1,13 @@
 /**
  * Miniatura de cada arquitectura. Las que tienen motor se dibujan proyectando su modelo de escena; las planificadas
- * son esquemas sin escala. BRAD-4 no se dibuja hasta tener su esquema mecánico real.
+ * son esquemas sin escala. El Delta invertido usa medidas de ejemplo, no las de BRAD-4.
  */
 import type { ReactNode } from 'react';
 import { deg2rad } from '../../core/math/angles';
 import type { Joints6R } from '../../core/kinematics/serial6r';
+import { forwardKinematics as fkDelta } from '../../core/kinematics/deltaInverted';
 import { EPSON_C3 } from '../../core/robots/epsonC3';
-import { model2R, model3R, model6R, modelCartesian, modelScara, type LinkKind, type SceneModel } from '../lab/sceneModel';
+import { model2R, model3R, model6R, modelCartesian, modelDelta, modelScara, type LinkKind, type SceneModel } from '../lab/sceneModel';
 import { C, iso, Label, Line, Link, Path, Pivot, Dot, type Px } from './draw';
 
 const W = 320;
@@ -17,12 +18,18 @@ const MODELS: Partial<Record<string, () => SceneModel>> = {
   'serial-2r': () => model2R({ l1: 0.4, l2: 0.3 }, { q1: d(75), q2: d(60) }),
   'serial-3r': () => model3R({ l1: 0.4, l2: 0.3, l3: 0.15 }, { q1: d(130), q2: d(-60), q3: d(-50) }),
   'serial-6r': () => model6R(EPSON_C3, [60, -35, -5, 0, -50, 0].map(d) as Joints6R),
+  'delta-inverted': () => {
+    const p = { R: 0.12, r: 0.05, L: 0.15, l: 0.3 };
+    const f = fkDelta(p, [d(55), d(30), d(50)]);
+    if (!f.ok) throw new Error('Postura de la miniatura no válida');
+    return modelDelta(p, f.pose);
+  },
   scara: () => modelScara({ l1: 0.4, l2: 0.3, h: 0.5, dMin: 0, dMax: 0.2 }, { q1: d(50), q2: d(60), d3: 0.1, q4: 0 }),
   cartesian: () => modelCartesian({ origin: { x: -0.25, y: -0.2, z: 0.05 }, stroke: { x: 0.5, y: 0.4, z: 0.3 } }, { d1: 0.25, d2: 0.24, d3: 0.12 }),
 };
 
-const COLOR: Record<LinkKind, string> = { link: C.link, 'link-accent': C.accent, column: C.metal, frame: '#77747C', tool: C.metal };
-const WIDTH: Record<LinkKind, number> = { link: 10, 'link-accent': 8, column: 13, frame: 4, tool: 4 };
+const COLOR: Record<LinkKind, string> = { link: C.link, 'link-accent': C.accent, column: C.metal, frame: '#77747C', tool: C.metal, rod: C.accent };
+const WIDTH: Record<LinkKind, number> = { link: 10, 'link-accent': 8, column: 13, frame: 4, tool: 4, rod: 2.5 };
 
 function Engine({ m }: { m: SceneModel }) {
   // La ventana se ajusta a la figura dibujada (robot y, en los planos, su anillo de alcance).
@@ -75,22 +82,17 @@ const SCHEMES: Partial<Record<string, () => ReactNode>> = {
     {([[60, 130], [110, 70], [170, 96], [216, 44]] as Px[]).map((a, i) => <Pivot key={i} at={a} r={6} />)}
     <circle cx={270} cy={79} r={13} fill="none" stroke={C.accent} strokeWidth={2} /><Label at={[270, 79]} color={C.accent} bold>+</Label>
   </>,
-  'delta-inverted': () => <>
-    <rect x={40} y={26} width={240} height={118} rx={12} fill="none" stroke={C.muted} strokeWidth={1.5} strokeDasharray="6 7" />
-    <Label at={[160, 74]} bold>Dibujo pendiente</Label>
-    <Label at={[160, 100]} size={13} color={C.muted}>Falta el esquema mecánico real</Label>
-  </>,
 };
 
 export function ArchThumb({ id, name }: { id: string; name: string }) {
   const model = MODELS[id];
   const scheme = SCHEMES[id];
   if (!model && !scheme) return null;
-  const label = id === 'delta-inverted' ? `${name}: dibujo pendiente` : model ? `${name}, postura calculada por su motor` : `${name}, esquema sin escala`;
+  const label = model ? `${name}, postura calculada por su motor` : `${name}, esquema sin escala`;
   return (
     <svg className="arch-thumb" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {model ? <Engine m={model()} /> : scheme?.()}
-      {!model && id !== 'delta-inverted' && <Label at={[W - 8, 12]} anchor="end" size={12} color={C.muted}>esquema sin escala</Label>}
+      {!model && <Label at={[W - 8, 12]} anchor="end" size={12} color={C.muted}>esquema sin escala</Label>}
     </svg>
   );
 }

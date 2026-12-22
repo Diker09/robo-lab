@@ -12,6 +12,7 @@ import { Lab } from '../features/lab/Lab';
 import { Lab2R } from '../features/lab/Lab2R';
 import { Lab3R } from '../features/lab/Lab3R';
 import { LabCartesian } from '../features/lab/LabCartesian';
+import { LabDelta } from '../features/lab/LabDelta';
 import { LabEpson } from '../features/lab/LabEpson';
 import { LabScara } from '../features/lab/LabScara';
 import { MyRobots } from '../features/myrobots/MyRobots';
@@ -28,8 +29,10 @@ describe('pantallas', () => {
     ['Laboratorio 3R', () => <Lab3R />, 'No es una simulación física'],
     ['Laboratorio SCARA', () => <LabScara />, 'No es una simulación física'],
     ['Laboratorio cartesiano', () => <LabCartesian />, 'No es una simulación física'],
+    ['Laboratorio Delta invertido', () => <LabDelta />, 'radio de la plataforma'],
+    ['Medidas del 3R', () => <Lab3R />, 'Restablecer'],
     ['Laboratorio Epson C3', () => <LabEpson />, 'EPSON C3-A601S'],
-    ['Arquitecturas', () => <Explorer go={go} />, 'Delta invertido (BRAD-4)'],
+    ['Arquitecturas', () => <Explorer go={go} />, 'medidas reales de BRAD-4 siguen'],
     ['Mis robots', () => <MyRobots go={go} />, 'Exportar'],
     ['Evaluación', () => <Evaluation />, 'Comprobar'],
     ['Evaluación (curso de manipuladores)', () => <Evaluation />, 'Centro de la muñeca'],

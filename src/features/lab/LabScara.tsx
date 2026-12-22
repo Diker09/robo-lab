@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { deg2rad, rad2deg } from '../../core/math/angles';
 import {
-  forwardKinematics, inverseKinematics, jacobianDeterminant, singularityIndex, workspace,
-  type ScaraBranch, type ScaraParams,
+  forwardKinematics, inverseKinematics, jacobianDeterminant, singularityIndex, validateParams, workspace,
+  type ScaraBranch,
 } from '../../core/kinematics/scara';
 import { f1, f3, Meter, ModeTabs, ModelNote, Slider, type LabMode } from './controls';
+import { DimensionForm, useDims } from './dimensions';
 import { modelScara } from './sceneModel';
 import { View3D } from './View3D';
 
 /** Dimensiones de ejemplo (no corresponden a un robot real). */
-export const PARAMS_SCARA: ScaraParams = { l1: 0.4, l2: 0.3, h: 0.5, dMin: 0, dMax: 0.2 };
+export const PARAMS_SCARA = { l1: 0.4, l2: 0.3, h: 0.5, dMax: 0.2 };
+const full = (d: typeof PARAMS_SCARA) => ({ ...d, dMin: 0 });
+const valid = (d: typeof PARAMS_SCARA) => validateParams(full(d));
 
 const REASON = {
   'out-of-reach': 'el punto (x, y) está fuera del anillo que alcanzan los brazos',
@@ -18,10 +21,13 @@ const REASON = {
 } as const;
 
 export function LabScara() {
-  const p = PARAMS_SCARA;
+  const [dims, setDims] = useDims('scara', PARAMS_SCARA, valid);
+  const p = full(dims);
   const ws = workspace(p);
   const [mode, setMode] = useState<LabMode>('fk');
-  const [q, setQ] = useState({ q1: 20, q2: 60, d3: 0.1, q4: 0 });
+  const [qs, setQ] = useState({ q1: 20, q2: 60, d3: 0.1, q4: 0 });
+  // Una carrera más corta recorta d₃.
+  const q = { ...qs, d3: Math.min(qs.d3, p.dMax) };
   const [branch, setBranch] = useState<ScaraBranch>('right');
   const [t, setT] = useState({ x: 0.45, y: 0.25, z: 0.4, psi: 0 });
   const [fail, setFail] = useState<keyof typeof REASON | null>(null);
@@ -45,7 +51,7 @@ export function LabScara() {
         <View3D model={model} label={`SCARA con q1 ${f1(q.q1)} grados, q2 ${f1(q.q2)} grados, d3 ${f3(q.d3)} metros`} />
         <ModelNote>
           Visualización cinemática (solo geometría). No es una simulación física: no incluye masas, torques, fricción,
-          límites de los giros ni colisiones. Dimensiones de ejemplo: l₁ = {p.l1} m, l₂ = {p.l2} m, altura de los brazos
+          límites de los giros ni colisiones. Medidas: l₁ = {p.l1} m, l₂ = {p.l2} m, altura de los brazos
           h = {p.h} m, carrera d₃ de {p.dMin} a {p.dMax} m.
         </ModelNote>
       </section>
@@ -89,6 +95,9 @@ export function LabScara() {
           <Meter value={singularityIndex(joints)} text="|sin q₂|" />
           <p className="small">Espacio de trabajo: cilindro hueco, r de {f3(ws.rMin)} a {f3(ws.rMax)} m y z de {f3(ws.zMin)} a {f3(ws.zMax)} m.</p>
         </div>
+        <DimensionForm unit="m" dims={dims} defaults={PARAMS_SCARA} validate={valid} invalid="Cada medida debe ser mayor que 0 y de hasta 10 m."
+          onApply={(d) => { setDims(d); setMode('fk'); setFail(null); }}
+          fields={[{ key: 'l1', label: 'l₁' }, { key: 'l2', label: 'l₂' }, { key: 'h', label: 'h · altura' }, { key: 'dMax', label: 'Carrera de d₃' }]} />
       </section>
     </div>
   );

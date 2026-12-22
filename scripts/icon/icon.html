@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Ícono de la app: un Delta invertido estilizado. No usa las medidas de BRAD-4.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const S = 1024, zoom = +(q.get('zoom') ?? 1), round = q.get('round') === '1';
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 0.82;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.42;
+const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
+cam.position.set(0, 3.9, 8.6); cam.lookAt(0, 1.42, 0); cam.zoom = zoom; cam.updateProjectionMatrix();
+const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
+const M = { base: mat('#2A0F6B', { roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.6 }), rim: mat('#00E5FF', { emissive: '#00B8FF', emissiveIntensity: 0.7 }), motor: mat('#F4F1FF'), arm: mat('#FFB800', { emissive: '#FF8A00', emissiveIntensity: 0.22 }),
+  rod: mat('#00D5FF', { emissive: '#0090FF', emissiveIntensity: 0.35 }), joint: mat('#FFFFFF'), plate: mat('#FF3D00', { emissive: '#FF2A00', emissiveIntensity: 0.25 }), tip: mat('#FFE100', { emissive: '#FFC400', emissiveIntensity: 0.45 }) };
+const add = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; if (p) o.position.copy(p); scene.add(o); return o; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const bar = (a, b, ra, m, rb = ra) => { const d = b.clone().sub(a); const o = add(new THREE.CylinderGeometry(rb, ra, d.length(), 40), m, a.clone().add(b).multiplyScalar(0.5)); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+const ball = (p, s, m) => add(new THREE.SphereGeometry(s, 48, 32), m, p);
+// Cierre: mismos R, r, L, l en los tres brazos; altura por Pitágoras.
+const R = 0.95, rp = 0.5, L = 1.05, l = 1.85, th = THREE.MathUtils.degToRad(38), y0 = 0.42;
+const ex = R + L * Math.cos(th), ey = y0 + L * Math.sin(th), top = ey + Math.sqrt(l * l - (ex - rp) ** 2);
+add(new THREE.CylinderGeometry(1.28, 1.42, 0.3, 96), M.base, V(0, 0.12, 0));
+const rim = add(new THREE.TorusGeometry(1.29, 0.055, 20, 120), M.rim, V(0, 0.27, 0)); rim.rotation.x = Math.PI / 2;
+for (let i = 0; i < 3; i++) {
+  const a = (i * 2 * Math.PI) / 3 - Math.PI / 2 + 0.1, u = V(Math.cos(a), 0, Math.sin(a)), t = V(-Math.sin(a), 0, Math.cos(a));
+  const at = (rad, y, s = 0) => u.clone().multiplyScalar(rad).addScaledVector(t, s).setY(y);
+  bar(at(R, y0, -0.27), at(R, y0, 0.27), 0.28, M.motor); bar(at(R, y0, -0.31), at(R, y0, 0.31), 0.14, M.plate);
+  bar(at(R, y0), at(ex, ey), 0.22, M.arm, 0.165);
+  bar(at(ex, ey, -0.25), at(ex, ey, 0.25), 0.085, M.joint); bar(at(rp, top, -0.25), at(rp, top, 0.25), 0.07, M.joint);
+  for (const s of [-0.22, 0.22]) { bar(at(ex, ey, s), at(rp, top, s), 0.085, M.rod); ball(at(ex, ey, s), 0.145, M.joint); ball(at(rp, top, s), 0.13, M.joint); }
+}
+add(new THREE.CylinderGeometry(0.52, 0.46, 0.17, 72), M.plate, V(0, top + 0.02, 0));
+bar(V(0, top + 0.1, 0), V(0, top + 0.26, 0), 0.13, M.joint); ball(V(0, top + 0.42, 0), 0.27, M.tip);
+const key = new THREE.DirectionalLight('#FFFFFF', 2.1); key.position.set(3, 7, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5;
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 }); scene.add(key);
+const rimL = new THREE.PointLight('#FF2A95', 40); rimL.position.set(-3.5, 2.5, -2); scene.add(rimL);
+const rimR = new THREE.PointLight('#00E5FF', 30); rimR.position.set(3.5, 1.5, -2); scene.add(rimR);
+r.setClearColor(0, 0); r.render(scene, cam);
+// Fondo y sombra en 2D.
+const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+if (round) { g.beginPath(); g.roundRect(0, 0, S, S, S * 0.22); g.clip(); }
+const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#FF2A95'); bg.addColorStop(0.5, '#A020F0'); bg.addColorStop(1, '#3A0CA3'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+const halo = g.createRadialGradient(S / 2, S * 0.4, 0, S / 2, S * 0.4, S * 0.55); halo.addColorStop(0, 'rgba(255,214,255,.75)'); halo.addColorStop(0.45, 'rgba(255,110,220,.3)'); halo.addColorStop(1, 'rgba(255,110,220,0)'); g.fillStyle = halo; g.fillRect(0, 0, S, S);
+g.save(); g.translate(S / 2, S * (0.5 + 0.3 * zoom)); g.scale(1, 0.3); const sh = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.4 * zoom); sh.addColorStop(0, 'rgba(20,0,60,.75)'); sh.addColorStop(1, 'rgba(20,0,60,0)'); g.fillStyle = sh; g.fillRect(-S, -S, 2 * S, 2 * S); g.restore();
+g.drawImage(r.domElement, 0, 0);
+document.body.append(c); window.icon = (n) => { let s = c; for (let w = S / 2; w >= n; w /= 2) { const d = document.createElement('canvas'); d.width = d.height = w; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, w, w); s = d; }
+  const d = document.createElement('canvas'); d.width = d.height = n; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, n, n); return d.toDataURL('image/png'); };
+</script>

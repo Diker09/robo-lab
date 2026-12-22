@@ -1,7 +1,7 @@
 {
   "name": "ROBO LAB",
   "short_name": "ROBO LAB",
-  "description": "Entorno interactivo para aprender ingeniería robótica: academia, laboratorio 2R, arquitecturas y retos.",
+  "description": "Entorno interactivo para aprender ingeniería robótica: academia, laboratorio de robots, arquitecturas y retos.",
   "lang": "es",
   "start_url": "./#inicio",
   "scope": "./",
@@ -10,8 +10,8 @@
   "background_color": "#F3CF1F",
   "theme_color": "#161517",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/delta-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/delta-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/delta-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

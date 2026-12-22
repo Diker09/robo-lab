@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { deg2rad, rad2deg } from '../../core/math/angles';
 import {
-  forwardKinematics, inverseKinematics, jacobianDeterminant, singularityIndex, workspaceRadii,
-  type Branch3R, type Serial3RParams,
+  forwardKinematics, inverseKinematics, jacobianDeterminant, singularityIndex, validateParams, workspaceRadii,
+  type Branch3R,
 } from '../../core/kinematics/serial3r';
 import { f1, f3, Meter, ModeTabs, ModelNote, Slider, type LabMode } from './controls';
+import { DimensionForm, useDims } from './dimensions';
 import { model3R } from './sceneModel';
 import { View3D } from './View3D';
 
 /** Dimensiones de ejemplo (no corresponden a un robot real). */
-export const PARAMS_3R: Serial3RParams = { l1: 0.4, l2: 0.3, l3: 0.15 };
+export const PARAMS_3R = { l1: 0.4, l2: 0.3, l3: 0.15 };
 
 export function Lab3R() {
-  const p = PARAMS_3R;
+  const [p, setP] = useDims('serial-3r', PARAMS_3R, validateParams);
   const [mode, setMode] = useState<LabMode>('fk');
   const [q, setQ] = useState({ q1: 30, q2: 50, q3: -40 });
   const [branch, setBranch] = useState<Branch3R>('sin-q2-pos');
@@ -39,8 +40,7 @@ export function Lab3R() {
         <View3D model={model} label={`Brazo 3R con q1 ${f1(q.q1)}, q2 ${f1(q.q2)} y q3 ${f1(q.q3)} grados`} />
         <ModelNote>
           Visualización cinemática en 3D de un brazo plano (z = 0). No es una simulación física: no incluye masas,
-          torques, fricción, límites articulares ni colisiones. Dimensiones de ejemplo: l₁ = {p.l1} m, l₂ = {p.l2} m,
-          l₃ = {p.l3} m.
+          torques, fricción, límites articulares ni colisiones. Medidas: l₁ = {p.l1} m, l₂ = {p.l2} m, l₃ = {p.l3} m.
         </ModelNote>
       </section>
       <section className="lab-panel">
@@ -88,6 +88,9 @@ export function Lab3R() {
           <p className="small">Alcance de la punta: {f3(ws.rMin)} m a {f3(ws.rMax)} m. Para (x, y) sin fijar φ hay
             infinitas soluciones: el brazo es redundante en posición.</p>
         </div>
+        <DimensionForm unit="m" dims={p} defaults={PARAMS_3R} validate={validateParams} invalid="Cada eslabón debe medir más de 0 y hasta 10 m."
+          onApply={(d) => { setP(d); setMode('fk'); }}
+          fields={[{ key: 'l1', label: 'l₁' }, { key: 'l2', label: 'l₂' }, { key: 'l3', label: 'l₃' }]} />
       </section>
     </div>
   );

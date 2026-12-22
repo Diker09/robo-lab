@@ -5,6 +5,7 @@ import { usePersistentState } from '../../app/usePersistentState';
 import { validateParams, workspaceRadii } from '../../core/kinematics/serial2r';
 import { BRAD4, pendingCount } from '../../core/robots/brad4';
 import { BackupPanel } from '../backup/BackupPanel';
+import { LAB_ARCH_KEY } from '../lab/Lab';
 import { saveLabParams } from '../lab/labState';
 import { ROBOTS_KEY, sanitizeRobots, type Saved2R } from './robots';
 
@@ -27,7 +28,7 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
     <div className="page">
       <header className="page-head">
         <h1>Mis robots</h1>
-        <p className="lede">Tus diseños. El Delta invertido espera el esquema mecánico real antes de tener matemáticas.</p>
+        <p className="lede">Tus diseños. El Delta invertido ya se puede mover en el laboratorio; sus medidas reales esperan el esquema mecánico.</p>
       </header>
 
       <article className="card featured brad">
@@ -56,6 +57,8 @@ export function MyRobots({ go }: { go: (r: RouteId) => void }) {
             </tbody>
           </table>
         </div>
+        <p>Mientras tanto, el laboratorio tiene un Delta invertido general: escribe ahí tus medidas y prueba su cinemática.</p>
+        <button className="btn" onClick={() => { void storage.save(LAB_ARCH_KEY, 'delta-inverted').finally(() => go('laboratorio')); }}>Abrir en el laboratorio</button>
         <h3>Preguntas abiertas</h3>
         <ul>{BRAD4.openQuestions.map((q) => <li key={q}>{q}</li>)}</ul>
       </article>

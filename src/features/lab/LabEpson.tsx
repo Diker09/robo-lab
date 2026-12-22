@@ -3,11 +3,12 @@ import { deg2rad, rad2deg } from '../../core/math/angles';
 import { positionOf, rotationOf } from '../../core/math/homogeneous';
 import { det } from '../../core/math/vec3';
 import {
-  closestSolution, forwardKinematics, inverseKinematics, jacobian, orientationAngles, singularityIndices, toolOrientation,
+  closestSolution, forwardKinematics, inverseKinematics, jacobian, orientationAngles, singularityIndices, toolOrientation, validateParams,
   type Config6R, type IKSolution, type Joints6R,
 } from '../../core/kinematics/serial6r';
-import { EPSON_C3 as P, EPSON_C3_INFO } from '../../core/robots/epsonC3';
+import { EPSON_C3, EPSON_C3_INFO } from '../../core/robots/epsonC3';
 import { f1, Meter, ModeTabs, ModelNote, Slider, type LabMode } from './controls';
+import { DimensionForm, sameDims, useDims } from './dimensions';
 import { model6R } from './sceneModel';
 import { View3D } from './View3D';
 
@@ -28,7 +29,18 @@ function statusText(s: IKSolution) {
   return 'Fuera de alcance';
 }
 
+/** Medidas del manual. Los rangos de giro no se editan. */
+const REAL = { d1: EPSON_C3.d1, a1: EPSON_C3.a1, a2: EPSON_C3.a2, l4: EPSON_C3.l4, l6: EPSON_C3.l6 };
+const full = (d: typeof REAL) => ({ ...d, limits: EPSON_C3.limits });
+const valid = (d: typeof REAL) => validateParams(full(d));
+const mm0 = (m: number) => +(m * 1000).toFixed(1);
+
 export function LabEpson() {
+  const [dims, setDims] = useDims('epson-c3', REAL, valid);
+  const P = full(dims);
+  const real = sameDims(dims, REAL);
+  const reach = Math.round((P.a1 + P.a2 + P.l4 + P.l6) * 20 + 0.5) * 50;
+  const zTop = Math.ceil((P.d1 + P.a2 + P.l4 + P.l6) * 20) * 50 + 50;
   const [mode, setMode] = useState<LabMode>('fk');
   const [qd, setQd] = useState<number[]>(START);
   const [toolMm, setToolMm] = useState(0);
@@ -66,7 +78,9 @@ export function LabEpson() {
       <section className="lab-canvas card">
         <View3D model={model} label={`EPSON C3 con q1 a q6 = ${qd.map(f1).join(', ')} grados`} />
         <ModelNote>
-          Visualización cinemática en 3D del {EPSON_C3_INFO.name} con sus medidas y rangos reales ({EPSON_C3_INFO.source}).
+          {real
+            ? <>Visualización cinemática en 3D del {EPSON_C3_INFO.name} con sus medidas y rangos reales ({EPSON_C3_INFO.source}).</>
+            : <>Visualización cinemática en 3D de un brazo 6R con medidas cambiadas: ya no es el {EPSON_C3_INFO.name} real, aunque conserva sus rangos de giro.</>}{' '}
           No es una simulación física: no incluye masas, torques ni choques del brazo con él mismo o con la mesa. Los
           eslabones se dibujan como barras entre los ejes; la base y las articulaciones son genéricas, no las carcasas reales.
         </ModelNote>
@@ -98,9 +112,9 @@ export function LabEpson() {
               Fija dónde va la punta (x, y, z) y hacia dónde apunta la herramienta. El motor separa el problema en dos
               (desacoplo cinemático): primero lleva el centro de la muñeca con q₁, q₂, q₃ y después orienta con q₄, q₅, q₆.
             </p>
-            <Slider label="x" value={t.x} min={-700} max={700} step={1} unit="mm" onChange={(v) => solve({ ...t, x: v }, chosen)} />
-            <Slider label="y" value={t.y} min={-700} max={700} step={1} unit="mm" onChange={(v) => solve({ ...t, y: v }, chosen)} />
-            <Slider label="z" value={t.z} min={-200} max={950} step={1} unit="mm" onChange={(v) => solve({ ...t, z: v }, chosen)} />
+            <Slider label="x" value={t.x} min={-reach} max={reach} step={1} unit="mm" onChange={(v) => solve({ ...t, x: v }, chosen)} />
+            <Slider label="y" value={t.y} min={-reach} max={reach} step={1} unit="mm" onChange={(v) => solve({ ...t, y: v }, chosen)} />
+            <Slider label="z" value={t.z} min={-Math.round(reach / 3.5)} max={zTop} step={1} unit="mm" onChange={(v) => solve({ ...t, z: v }, chosen)} />
             <Slider label="Rumbo (giro sobre Z₀)" value={t.heading} min={-180} max={180} step={1} unit="°" onChange={(v) => solve({ ...t, heading: v }, chosen)} />
             <Slider label="Inclinación (90° = hacia abajo)" value={t.tilt} min={-180} max={180} step={1} unit="°" onChange={(v) => solve({ ...t, tilt: v }, chosen)} />
             <Slider label="Giro sobre el eje de la herramienta" value={t.roll} min={-180} max={180} step={1} unit="°" onChange={(v) => solve({ ...t, roll: v }, chosen)} />
@@ -145,10 +159,19 @@ export function LabEpson() {
           <Meter value={sing.elbow} text="Codo |cos q₃|" />
           <Meter value={sing.shoulder} text="Hombro: distancia de la muñeca al eje de J1 / alcance" />
           <p className="small">
-            Modelo D-H: d₁ = 320 mm, a₁ = 100 mm, a₂ = 250 mm, d₄ = −250 mm, d₆ = −(65 + L) mm; θ₂ = q₂ + 90°. Datos del
-            manual verificados en el informe de laboratorio del grupo 1380; con q = 0 la brida queda en (415, 0, 570) mm.
+            Modelo D-H: d₁ = {mm0(P.d1)} mm, a₁ = {mm0(P.a1)} mm, a₂ = {mm0(P.a2)} mm, d₄ = −{mm0(P.l4)} mm, d₆ = −({mm0(P.l6)} + L) mm;
+            θ₂ = q₂ + 90°. Con q = 0 la brida queda en ({mm0(P.a1 + P.l4 + P.l6)}, 0, {mm0(P.d1 + P.a2)}) mm.
+            {real && ' Datos del manual verificados en el informe de laboratorio del grupo 1380.'}
           </p>
         </div>
+        <DimensionForm unit="mm" dims={dims} defaults={REAL} validate={valid} invalid="a₂ y l₄ deben ser mayores que 0; ninguna medida puede ser negativa ni pasar de 10 000 mm."
+          onApply={(d) => { setDims(d); setMode('fk'); setSols(null); setChosen(null); }}
+          fields={[
+            { key: 'd1', label: 'd₁ · altura de J2' }, { key: 'a1', label: 'a₁ · de J1 a J2' }, { key: 'a2', label: 'a₂ · brazo' },
+            { key: 'l4', label: 'l₄ · antebrazo' }, { key: 'l6', label: 'l₆ · muñeca a brida' },
+          ]}>
+          <p className="small">«Restablecer» vuelve a las medidas reales del EPSON C3.</p>
+        </DimensionForm>
       </section>
     </div>
   );

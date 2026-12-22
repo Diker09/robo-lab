@@ -254,8 +254,8 @@ function KeyLight({ e }: { e: number }) {
 function Scene({ m, showWorkspace, showLabels }: { m: SceneModel; showWorkspace: boolean; showLabels: boolean }) {
   const e = m.extent;
   const r = e * 0.03;
-  const linkColor: Record<LinkKind, string> = { link: SCENE.link, 'link-accent': SCENE.accent, column: SCENE.column, frame: SCENE.frame, tool: SCENE.column };
-  const linkRadius: Record<LinkKind, number> = { link: r * 1.15, 'link-accent': r * 0.95, column: r * 1.5, frame: r * 0.5, tool: r * 0.45 };
+  const linkColor: Record<LinkKind, string> = { link: SCENE.link, 'link-accent': SCENE.accent, column: SCENE.column, frame: SCENE.frame, tool: SCENE.column, rod: SCENE.accent };
+  const linkRadius: Record<LinkKind, number> = { link: r * 1.15, 'link-accent': r * 0.95, column: r * 1.5, frame: r * 0.5, tool: r * 0.45, rod: r * 0.38 };
   const eff = m.effector;
   const dir = m.toolAxis ?? (m.toolAngle === undefined ? undefined : { x: Math.cos(m.toolAngle), y: Math.sin(m.toolAngle), z: 0 });
   const axisLen = e * 0.32;
